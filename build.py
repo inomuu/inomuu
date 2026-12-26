@@ -277,14 +277,13 @@ def talk(t):
 
 def city(t):
     h = 330
-    b = f'<defs><clipPath id="r"><rect width="{W}" height="{h}" rx="10"/></clipPath></defs><g clip-path="url(#r)">{art("city", 0, h-363, W, 363)}'
+    b = f'<defs><clipPath id="r"><rect width="{W}" height="{h}" rx="10"/></clipPath></defs><g clip-path="url(#r)">{art("city", 0, 0, W, h)}'
     for i in range(16):                             # leaves drifting past
         r = random.Random(i)
         b += f'<rect class="leaf" style="animation-delay:-{r.random()*14:.1f}s;animation-duration:{11+r.random()*7:.1f}s" x="{r.randrange(-60, W-60)}" y="{r.randrange(-60, 120)}" width="5" height="5" fill="{r.choice(GREENS[1:])}"/>'
-    b += '</g>' + art('sleep', 470, h-92, 116, 72, ' class="breathe"')
-    for i, (x, z) in enumerate(((560, 12), (572, 24))):
-        b += f'<g class="zzz" style="animation-delay:{i*1.4:.1f}s">' + px(x, h-98, 'Z', z, '#22332c') + '</g>'
-    b += paper(20, 20, ['END OF THE TOUR.', 'THE CAT WENT TO SLEEP.', '(IT WAS ALREADY ASLEEP.)'])[0]
+    b += '</g>'
+    for i, (x, z) in enumerate(((534, 12), (546, 24))):
+        b += f'<g class="zzz" style="animation-delay:{i*1.4:.1f}s">' + px(x, h-102, 'Z', z, '#22332c') + '</g>'
     save('city', t, W, h, b, 'A flooded, overgrown city. End of the tour. The cat went to sleep.',
          '@keyframes leaf{from{transform:translate(0,0)}to{transform:translate(190px,330px)}}.leaf{animation:leaf 14s linear infinite}')
 

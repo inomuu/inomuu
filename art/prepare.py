@@ -15,6 +15,7 @@ def cut(a, key, edge):
     al = np.where(near, np.clip(1-k*1.3, 0, 1), 1); al[solid] = 0
     spill = near & (amount(r, g, b) > 25)
     a[spill] = edge
+    if key == 'pink': a[(amount(r, g, b) > 45) & (g < 75) & ~solid] = edge      # dark leftovers in narrow gaps
     return Image.fromarray(np.dstack([a, al*255]).astype('uint8'), 'RGBA')
 
 def trim(im):
@@ -37,4 +38,4 @@ for i, name in enumerate(['sleep', 'happy', 'walk1', 'walk2', 'paw', 'peek']):
     if name.startswith('walk'):                     # same box for both steps
         box = Image.new('RGBA', (370, 250)); box.paste(im, (370-10-im.width, 250-im.height)); im = box
     save(im, name, 240)
-Image.open(A/'city-source.png').convert('RGB').resize((1270, 544), Image.LANCZOS).save(A/'city.webp', quality=80, method=6)
+save(Image.open(A/'city-source.png').convert('RGB'), 'city', 1692, 86)      # sign and cat are part of the picture
