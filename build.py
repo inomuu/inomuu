@@ -154,15 +154,15 @@ def level(total, active):
     lv = int(total**.5); nxt = (lv+1)**2; h = 486
     b = f'<defs><linearGradient id="a"><stop stop-color="{PAGE}"/><stop offset=".07" stop-color="{PAGE}" stop-opacity=".45"/><stop offset=".22" stop-color="{PAGE}" stop-opacity="0"/></linearGradient><linearGradient id="c" x2="0" y2="1"><stop offset=".86" stop-color="{PAGE}" stop-opacity="0"/><stop offset="1" stop-color="{PAGE}"/></linearGradient></defs>'
     b += img('sky'+MODE, 0, 0, W, 424) + f'<rect width="{W}" height="424" fill="url(#a)"/>' + img('chain', 150, 0, 636, 423) + f'<rect width="{W}" height="424" fill="url(#c)"/>' + sparks(30, 180, 830, 420, 9) + sparks(20, 180, 830, 260, 12)
-    b += T(24, 92, f'Level {lv}', 82, TEXT, 'black')
-    for i, s in enumerate((f'{total:,} contributions', 'in the last year', f'{active} nights with', 'the lights on')): b += T(26, 140+i*28+(12 if i > 1 else 0), s, 23, TEXT if i % 2 == 0 else SOFT)
+    b += T(24, 66, 'GitHub', 64, TEXT, 'black') + T(24, 124, 'activity', 64, TEXT, 'black')
+    for i, s in enumerate((f'{total:,} contributions', 'in the last year', f'{active} nights with', 'the lights on')): b += T(26, 166+i*28+(12 if i > 1 else 0), s, 23, TEXT if i % 2 == 0 else SOFT)
     n = 20; lit = int(n*total/nxt); step = (W-60)/n
     for i in range(n):      # the experience bar is a chain
         x = 30+i*step; on = i < lit; c = ROSE if on else OFF
         s = f'<rect x="{x:.1f}" y="{420 if i%2==0 else 427}" width="{step+9:.1f}" height="{28 if i%2==0 else 14}" rx="{12 if i%2==0 else 7}" fill="none" stroke="{PAGE}" stroke-width="13"/><rect x="{x:.1f}" y="{420 if i%2==0 else 427}" width="{step+9:.1f}" height="{28 if i%2==0 else 14}" rx="{12 if i%2==0 else 7}" fill="none" stroke="{c}" stroke-width="7"/>'
         b += f'<g class="{"link" if on else ""}" style="animation-delay:{i*.11:.2f}s">{s}</g>'
     b += T(26, 402, f'{nxt-total} more to break into level {lv+1}', 23, '#fff' if not MODE else TEXT, extra=f' stroke="{PAGE}" stroke-width="6" stroke-linejoin="round" paint-order="stroke"') + T(822, 476, f'{total} of {nxt}', 19, MUTE, anchor='end')
-    save('level', h, b, f'Level {lv}. {total} contributions in the last year, {active} active days, {nxt-total} more to level {lv+1}.', '@keyframes link{0%,18%,100%{filter:none;transform:none}8%{filter:brightness(1.5);transform:translateY(-4px)}}.link{animation:link 3.6s ease-in-out infinite}')
+    save('level', h, b, f'GitHub activity. {total} contributions in the last year, {active} active days, {nxt-total} more to level {lv+1}.', '@keyframes link{0%,18%,100%{filter:none;transform:none}8%{filter:brightness(1.5);transform:translateY(-4px)}}.link{animation:link 3.6s ease-in-out infinite}')
 
 def log(days, total):
     first = datetime.date.fromisoformat(min(days)); first -= datetime.timedelta((first.weekday()+1) % 7)
@@ -224,7 +224,7 @@ def main():
     use('')
     P = lambda n, alt: f'<picture><source media="(prefers-color-scheme: light)" srcset="panels/{n}-light.svg"><img src="panels/{n}.svg" width="100%" align="top" alt="{escape(alt)}"></picture>'
     rows = [(f'<a href="{x[3]}">' + P(f'cut{i}', f'{x[0]}: {x[1]}') + '</a>') if x[3] else P(f'cut{i}', f'{x[0]}: {x[1]} Private.') for i, x in enumerate(POURS, 1)]
-    rest = [P('orders', 'In progress: ' + '; '.join(f'{c[1]}: {c[2]}' for c in CARDS)), P('level', f'{total} contributions in the last year'), P('log', f'{active} active days'), P('ending', 'Tools: ' + ', '.join(n for _, n in STACK))]
+    rest = [P('orders', 'In progress: ' + '; '.join(f'{c[1]}: {c[2]}' for c in CARDS)), P('level', f'GitHub activity: {total} contributions in the last year'), P('log', f'{active} active days'), P('ending', 'Tools: ' + ', '.join(n for _, n in STACK))]
     credit = '\n<sub>Femme Soule is from <a href="https://store.steampowered.com/app/4150720/">Drunken Goddess Reflux</a>, © Alliance Arts Inc. Chibi by @Fgd_428.</sub>\n'
     (HERE/'README.md').write_text('<p>' + ''.join([P('title', 'Inomuu. Computer science, games, late hours. ' + ' '.join(SAY)), *rows, *rest]) + '</p>\n' + credit, encoding='utf8', newline='\n')
     print(total, active, sum(f.stat().st_size for f in OUT.iterdir())//1024, 'KB')
