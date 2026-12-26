@@ -1,35 +1,15 @@
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="panels/intro-light.svg"><img src="panels/intro-dark.svg" width="100%" alt="The calico cat says: Welcome! My human builds games, I supervise."></picture></p>
+<p><img src="panels/sign.svg" width="100%" align="top" alt="Inomuu. Computer science, games, late hours."></p>
 
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="panels/hero-light.svg"><img src="panels/hero-dark.svg" width="100%" alt="inomuu. Computer science and games. I turn ideas into games and tools through code and curiosity."></picture></p>
+I study computer science and build **games**, **web apps** and **AI tools**. Pull up a chair: the menu below is everything I'm mixing right now, and one of them you can already try.
 
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="panels/stack-light.svg"><img src="panels/stack-dark.svg" width="100%" alt="Tools: FIGMA, CHATGPT, BLENDER, CLAUDE, ROBLOX STUDIO, UNITY"></picture></p>
+<p><img src="panels/tab.svg" width="100%" align="top" alt="324 contributions this year"></p>
 
-<p><picture><source media="(prefers-color-scheme: light)" srcset="panels/h1-light.svg"><img src="panels/h1-dark.svg" width="100%" alt="About"></picture></p>
+<p><img src="panels/t-cards.svg" width="100%" align="top" alt="On the cards"><img src="panels/cards.svg" width="100%" align="top" alt="The Bear: A snow valley and its boss; The Scales: Balancing 24 heroes; The House: A home for AI characters"></p>
 
-I study computer science and build **games**, **web apps** and **AI tools**. I like taking an idea the whole way myself, from the first rough version to something people can play.
+<p><img src="panels/t-menu.svg" width="100%" align="top" alt="House pours"><a href="https://inomuu.github.io/eggy-chess/"><img src="panels/pour1.svg" width="100%" align="top" alt="Eggy Chess: Three in a row, where big eggs swallow small ones."></a><img src="panels/pour2.svg" width="100%" align="top" alt="Etherblade: Anime fantasy roguelite. Every pair of heroes has a combo. Private."><img src="panels/pour3.svg" width="100%" align="top" alt="Eternal Soul: Martial arts RPG with parties, clans and group dungeons. Private."><img src="panels/pour4.svg" width="100%" align="top" alt="Mellow AI: Create a character, then stay up talking to them. Private."></p>
 
-<p><picture><source media="(prefers-color-scheme: light)" srcset="panels/about-light.svg"><img src="panels/about-dark.svg" width="100%" alt="Game development, Full-stack web, AI apps, Roblox, Unity"></picture></p>
+<p><img src="panels/t-shelf.svg" width="100%" align="top" alt="Behind the bar"><img src="panels/shelf.svg" width="100%" align="top" alt="Figma, ChatGPT, Blender, Claude, Roblox Studio, Unity"></p>
 
-<p><picture><source media="(prefers-color-scheme: light)" srcset="panels/h2-light.svg"><img src="panels/h2-dark.svg" width="100%" alt="Right now"></picture></p>
+<p><img src="panels/t-log.svg" width="100%" align="top" alt="Night log"><img src="panels/log.svg" width="100%" align="top" alt="324 contributions in the last year"></p>
 
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="panels/quests-light.svg"><img src="panels/quests-dark.svg" width="100%" alt="Raising a snow valley and its bear boss; Balancing a roguelite with 24 heroes; Building a home for AI characters"></picture></p>
-
-<p><picture><source media="(prefers-color-scheme: light)" srcset="panels/h3-light.svg"><img src="panels/h3-dark.svg" width="100%" alt="Selected work"></picture></p>
-
-<p align="center"><a href="https://inomuu.github.io/eggy-chess/"><picture><source media="(prefers-color-scheme: light)" srcset="panels/work1-light.svg"><img src="panels/work1-dark.svg" width="49%" alt="Eggy Chess: Three in a row with eggs in three sizes. Big eggs cover small ones. Play it"></picture></a> <picture><source media="(prefers-color-scheme: light)" srcset="panels/work2-light.svg"><img src="panels/work2-dark.svg" width="49%" alt="Etherblade: Anime fantasy battles in the browser, where every pair of heroes has a combo. Private project"></picture></p>
-
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="panels/work3-light.svg"><img src="panels/work3-dark.svg" width="49%" alt="Eternal Soul: Martial arts action with quests, parties, clans and group dungeons. Private project"></picture> <picture><source media="(prefers-color-scheme: light)" srcset="panels/work4-light.svg"><img src="panels/work4-dark.svg" width="49%" alt="Mellow AI: A place to create characters and chat with them. Private project"></picture></p>
-
-<p><picture><source media="(prefers-color-scheme: light)" srcset="panels/h4-light.svg"><img src="panels/h4-dark.svg" width="100%" alt="Achievements"></picture></p>
-
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="panels/feats-light.svg"><img src="panels/feats-dark.svg" width="100%" alt="Egg Master: Eggy Chess is live and playable; Full Party: 24 heroes playable in Etherblade; Nap Master: the calico cat"></picture></p>
-
-<p><picture><source media="(prefers-color-scheme: light)" srcset="panels/h5-light.svg"><img src="panels/h5-dark.svg" width="100%" alt="Activity"></picture></p>
-
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="panels/activity-light.svg"><img src="panels/activity-dark.svg" width="100%" alt="324 contributions in the last year"></picture></p>
-
-<p><picture><source media="(prefers-color-scheme: light)" srcset="panels/h6-light.svg"><img src="panels/h6-dark.svg" width="100%" alt="Before you go"></picture></p>
-
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="panels/talk-light.svg"><img src="panels/talk-dark.svg" width="100%" alt="HEY, THANKS FOR STOPPING BY! I MAKE GAMES AND TOOLS. MIND THE VINES ON YOUR WAY OUT."></picture></p>
-
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="panels/city-light.svg"><img src="panels/city-dark.svg" width="100%" alt="A flooded, overgrown city. End of the tour. The cat went to sleep."></picture></p>
+<p><img src="panels/last.svg" width="100%" align="top" alt="Thanks for stopping by. One more round?"></p>

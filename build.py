@@ -1,325 +1,175 @@
-"""Draws every panel of the profile as an animated SVG (dark and light) and writes README.md.
-Numbers come live from GitHub. Standard Python only. Run: python build.py
-Edit the words in the block below."""
-import base64, datetime, json, random, re, urllib.request
+"""Gothic bar profile page. Edit the words below, then run: python build.py"""
+import base64, datetime, json, math, random, re, urllib.request
 from html import escape
 from pathlib import Path
+USER = 'inomuu'; EGGY = 'https://inomuu.github.io/eggy-chess/'
+ABOUT = ("I study computer science and build **games**, **web apps** and **AI tools**. Pull up a chair: "
+         "the menu below is everything I'm mixing right now, and one of them you can already try.")
+CARDS = [('I', 'The Bear', 'A snow valley and its boss', 'Roblox, Luau'), ('II', 'The Scales', 'Balancing 24 heroes', 'TypeScript'), ('III', 'The House', 'A home for AI characters', 'Next.js, AI')]
+POURS = [('Eggy Chess', 'Three in a row, where big eggs swallow small ones.', 'Next.js, TypeScript', EGGY, '#ffd0a6', 'coupe'),
+         ('Etherblade', 'Anime fantasy roguelite. Every pair of heroes has a combo.', 'TypeScript', '', '#b98cff', 'martini'),
+         ('Eternal Soul', 'Martial arts RPG with parties, clans and group dungeons.', 'Roblox, Luau', '', '#ff4f7e', 'shot'),
+         ('Mellow AI', 'Create a character, then stay up talking to them.', 'Next.js, AI', '', '#ff9fc0', 'tumbler')]
+STACK = [('figma', 'Figma'), ('chatgpt', 'ChatGPT'), ('blender', 'Blender'), ('claude', 'Claude'), ('robloxstudio', 'Roblox Studio'), ('unity', 'Unity')]
+LAST = ['Thanks for stopping by.', 'One more round?']
+HERE = Path(__file__).parent; ART, OUT = HERE/'art', HERE/'panels'; W = 846
+INK, WALL, PLUM, ROSE, BLUSH, BONE, ASH = '#0e090d', '#170d15', '#321528', '#ff4f7e', '#f3a6bb', '#f2e8e6', '#a8949f'
+b64 = lambda p: base64.b64encode((ART/p).read_bytes()).decode()
+WID = json.loads((ART/'widths.json').read_text())
+def width(s, size, f='text'): return sum(WID[f].get(c, .5) for c in s)*size
+def T(x, y, s, size, fill=BONE, f='text', anchor='start', extra=''):
+    return f'<text class="{f}" x="{x:g}" y="{y:g}" font-size="{size}" fill="{fill}" text-anchor="{anchor}"{extra}>{escape(s)}</text>'
+def img(n, x, y, w, h, extra=''): return f'<image x="{x}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="xMidYMid slice" href="data:image/webp;base64,{b64(n+".webp")}"{extra}/>'
+CSS = f'''@font-face{{font-family:bl;src:url(data:font/woff2;base64,{b64('black.woff2')})}}@font-face{{font-family:tx;src:url(data:font/woff2;base64,{b64('text.woff2')})}}
+.black{{font-family:bl,serif}}.text{{font-family:tx,Georgia,serif}}
+@keyframes flick{{0%,100%{{opacity:.9}}45%{{opacity:.55}}55%{{opacity:1}}70%{{opacity:.7}}}}.flick{{animation:flick 2.7s ease-in-out infinite}}
+@keyframes rise{{0%{{transform:translateY(0);opacity:0}}15%{{opacity:.9}}100%{{transform:translateY(-120px);opacity:0}}}}.rise{{animation:rise 6s linear infinite}}
+@keyframes wave{{to{{transform:translateX(-80px)}}}}.wave{{animation:wave 4s linear infinite}}
+@media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}'''
+def save(name, h, body, title, css='', bg=True):
+    back = f'<rect width="{W}" height="{h}" fill="{INK}"/>' if bg else ''
+    (OUT/f'{name}.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {h}" width="{W}" height="{h}" role="img"><title>{escape(title)}</title><style>{CSS}{css}</style>{back}{body}</svg>', encoding='utf8', newline='\n')
+def sparks(n, x0, x1, y, seed):
+    r = random.Random(seed)
+    return ''.join(f'<circle class="rise" style="animation-delay:-{r.random()*6:.1f}s" cx="{r.uniform(x0,x1):.0f}" cy="{y-r.uniform(0,60):.0f}" r="{r.choice((1.2,1.8,2.4))}" fill="{r.choice((ROSE,BLUSH))}"/>' for _ in range(n))
+def glow(x, y, rx, ry, strength, uid, delay=0):
+    return (f'<radialGradient id="{uid}"><stop stop-color="{ROSE}" stop-opacity="{strength}"/><stop offset="1" stop-color="{ROSE}" stop-opacity="0"/></radialGradient>'
+            f'<ellipse class="flick" style="animation-delay:-{delay}s" cx="{x}" cy="{y}" rx="{rx}" ry="{ry}" fill="url(#{uid})"/>')
+def cross(x, y, s, fill=ASH):       # inverted cross with flared ends, from the character's sleeves
+    return f'<path transform="translate({x} {y}) scale({s})" fill="{fill}" d="M-1.6-12h3.2l-.7 13h6.6l.1-1.2 2.4 2.6-2.4 2.6-.1-1.2H1l.6 5.4h-3.2L-1 3.8h-6.5l-.1 1.2L-10 2.4l2.4-2.6.1 1.2h6.6z"/>'
+def stitch(x, y, w): return f'<path d="M{x} {y}h{w}" stroke="{ASH}" stroke-width="1.4" opacity=".7"/>' + ''.join(f'<path d="M{x+i} {y-4}v8" stroke="{ASH}" stroke-width="1.4" opacity=".7"/>' for i in range(8, int(w)-4, 14))
 
-USER = 'inomuu'
-ME = f'https://github.com/{USER}'
-EGGY = 'https://inomuu.github.io/eggy-chess/'
+def liquid(cx, top, bottom, half_top, half_bottom, level, colour, uid, waves=True):
+    """Liquid in a glass; level 0 to 1."""
+    y = bottom-(bottom-top)*level
+    d = ''.join(f'q10-5 20 0t20 0' for _ in range(10))
+    return (f'<clipPath id="{uid}"><path d="M{cx-half_top} {top}H{cx+half_top}L{cx+half_bottom} {bottom}H{cx-half_bottom}Z"/></clipPath><g clip-path="url(#{uid})">'
+            f'<path class="wave" d="M{cx-half_top-90} {y}{d}V{bottom+5}H{cx-half_top-90}Z" fill="{colour}"/><path class="wave" style="animation-duration:6s" d="M{cx-half_top-90} {y+7}{d}V{bottom+5}H{cx-half_top-90}Z" fill="#fff" opacity=".16"/></g>')
 
-ABOUT = ('I study computer science and build **games**, **web apps** and **AI tools**. '
-         'I like taking an idea the whole way myself, from the first rough version to something people can play.')
-ABOUT_TAGS = ['Game development', 'Full-stack web', 'AI apps', 'Roblox', 'Unity']
-QUESTS = [(['Raising a snow valley', 'and its bear boss'], 'Roblox + Luau'),
-          (['Balancing a roguelite', 'with 24 heroes'], 'TypeScript'),
-          (['Building a home', 'for AI characters'], 'Next.js + AI')]
-# number, kind, name, two lines, tags, link ('' = private), colour
-WORK = [('01', 'BOARD GAME', 'Eggy Chess', ['Three in a row with eggs in three sizes.', 'Big eggs cover small ones.'], ['Next.js', 'TypeScript', 'Solver'], EGGY, 'moss'),
-        ('02', 'ROGUELITE', 'Etherblade', ['Anime fantasy battles in the browser,', 'where every pair of heroes has a combo.'], ['TypeScript', 'Browser game'], '', 'leaf'),
-        ('03', 'ROBLOX RPG', 'Eternal Soul', ['Martial arts action with quests, parties,', 'clans and group dungeons.'], ['Luau', 'Roblox', 'Combat'], '', 'sky'),
-        ('04', 'AI CHARACTERS', 'Mellow AI', ['A place to create characters', 'and chat with them.'], ['Next.js', 'AI'], '', 'rust')]
-FEATS = [('Egg Master', 'Eggy Chess is live and playable', 'moss'), ('Full Party', '24 heroes playable in Etherblade', 'gold')]
-TALK = ['HEY, THANKS FOR STOPPING BY!', 'I MAKE GAMES AND TOOLS.', 'MIND THE VINES ON YOUR WAY OUT.']
-STACK = [('figma', 'FIGMA'), ('chatgpt', 'CHATGPT'), ('blender', 'BLENDER'), ('claude', 'CLAUDE'), ('robloxstudio', 'ROBLOX STUDIO'), ('unity', 'UNITY')]
-HEADINGS = ['About', 'Right now', 'Selected work', 'Achievements', 'Activity', 'Before you go']
+def sign():
+    b = '<defs><radialGradient id="d"><stop stop-color="#0e060c" stop-opacity=".95"/><stop offset=".55" stop-color="#0e060c" stop-opacity=".7"/><stop offset="1" stop-color="#0e060c" stop-opacity="0"/></radialGradient><clipPath id="in"><rect x="65" y="65" width="715" height="346"/></clipPath><radialGradient id="o"><stop stop-color="#ff4f7e" stop-opacity=".55"/><stop offset="1" stop-color="#ff4f7e" stop-opacity="0"/></radialGradient></defs>'
+    b += img('pour', 0, 0, W, 476) + '<g clip-path="url(#in)"><ellipse cx="210" cy="385" rx="330" ry="150" fill="url(#d)"/></g><circle class="flick" cx="222" cy="172" r="150" fill="url(#o)" style="mix-blend-mode:screen"/>'
+    b += sparks(16, 80, 420, 400, 2) + T(92, 372, 'Inomuu', 104, BONE, 'black') + T(96, 398, 'Computer science, games, late hours', 20, BLUSH)
+    save('sign', 476, b, 'Inomuu. Computer science, games, late hours. A horned bartender with pink hair holds out a glowing pink drink.')
 
-HERE = Path(__file__).parent
-ART, OUT = HERE/'art', HERE/'panels'
-W = 846
-PIX = json.loads((ART/'pixel-widths.json').read_text())
-THEMES = {
- 'dark': dict(panel='#141d1b', panel2='#1c2925', line='#31443d', ink='#eef4ea', soft='#9db0a4', bar='#273630', leaf='#c3e052', moss='#74d391', sky='#6fc8f2', rust='#ee9a62', gold='#f2cf63', frame='#dfe8d8', paper='#ebe8d8', paperink='#2b3a32', cells=['#18231f', '#2f5238', '#4c8a45', '#86b83e', '#cfe765']),
- 'light': dict(panel='#f7f9f1', panel2='#ebf0e1', line='#cdd8c3', ink='#22332c', soft='#586a5f', bar='#dde5d3', leaf='#567611', moss='#1c7742', sky='#17699a', rust='#a94d19', gold='#7d6008', frame='#3b5145', paper='#fbf8ea', paperink='#2b3a32', cells=['#e6ecdd', '#bcd6a0', '#8fbb66', '#5f963f', '#35692a'])}
-SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"
-b64 = lambda f: base64.b64encode((ART/f).read_bytes()).decode()
-FONT = b64('pixel.woff2')
-C = {}                                             # colours of the theme being drawn
+def tab(total, active):
+    lv = int(total**.5); nxt = (lv+1)**2; h = 392
+    b = f'<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#5a1f3c"/><stop offset="1" stop-color="#1d0c17"/></linearGradient><clipPath id="a"><path d="M24 {h}V190C24 90 100 40 190 14 280 40 356 90 356 190V{h}Z"/></clipPath></defs>'
+    b += f'<g clip-path="url(#a)"><rect width="380" height="{h}" fill="url(#g)"/>'
+    for i in range(5): b += f'<g opacity=".2"><rect class="flick" style="animation-delay:-{i*.7}s" x="{36+i*66}" y="0" width="44" height="{h}" fill="{ROSE}"/></g>'
+    for y in (96, 176, 256, 336): b += f'<rect x="0" y="{y}" width="380" height="7" fill="{WALL}" opacity=".75"/>'
+    b += img('girl', -18, 52, 416, 384) + '</g>'
+    # hypnotic eyes: rings that keep opening
+    k = 416/585
+    for ex, ey, c in ((323-90, 236-20, '#fff'), (424-90, 237-20, '#ffe1e1')):
+        b += f'<circle class="eye" cx="{-18+ex*k:.1f}" cy="{52+ey*k:.1f}" r="13" fill="none" stroke="{c}" stroke-width="1.6"/>'
+    b += f'<path d="M24 {h}V190C24 90 100 40 190 14 280 40 356 90 356 190V{h}" fill="none" stroke="#4a3a46" stroke-width="9"/><path d="M24 {h}V190C24 90 100 40 190 14 280 40 356 90 356 190V{h}" fill="none" stroke="{ASH}" stroke-width="1.5"/>'
+    b += T(404, 92, f'Level {lv}', 76, BONE, 'black') + stitch(406, 116, 236)
+    b += T(404, 158, f'{total:,} contributions this year', 22) + T(404, 188, f'{active} nights with the lights on', 22) + T(404, 218, f'{nxt-total} more to reach level {lv+1}', 22, BLUSH)
+    b += T(404, 290, 'Now mixing', 20, ASH) + T(404, 324, 'a Roblox action RPG', 32, BONE, 'black') + cross(414, 362, 1.1) + cross(440, 362, 1.1) + cross(466, 362, 1.1)
+    # the glass fills up towards the next level
+    cx, t, bt = 742, 96, 296
+    b += glow(cx, 326, 100, 26, .6, 'gl')
+    b += f'<path d="M{cx-70} {t}H{cx+70}L{cx+52} 326H{cx-52}Z" fill="#fff" opacity=".07"/>' + liquid(cx, t+6, bt, 65, 50, total/nxt, ROSE, 'l1')
+    b += f'<path d="M{cx-70} {t}L{cx-52} 326H{cx+52}L{cx+70} {t}" fill="none" stroke="{BONE}" stroke-width="4" stroke-linejoin="round"/><ellipse cx="{cx}" cy="{t}" rx="70" ry="9" fill="none" stroke="{BONE}" stroke-width="3.5"/><path d="M{cx-50} {bt+4}H{cx+50}" stroke="{BONE}" stroke-width="2.5" opacity=".6"/><path d="M{cx-52} 128l7 110" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".5"/>'
+    b += T(cx, 362, f'{total} of {nxt}', 20, ASH, anchor='middle')
+    save('tab', h, b, f'Level {lv}. {total} contributions this year, {active} active days, {nxt-total} more to level {lv+1}.', '@keyframes eye{0%{transform:scale(.2);opacity:0}40%{opacity:1}100%{transform:scale(1.15);opacity:0}}.eye{animation:eye 2.4s linear infinite;transform-box:fill-box;transform-origin:center}')
 
-# ---------- live numbers
-def numbers():
-    q = urllib.request.Request(f'https://github.com/users/{USER}/contributions', headers={'User-Agent': 'profile-page'})
-    page = urllib.request.urlopen(q, timeout=30).read().decode()
-    days = {}
-    for tag in re.findall(r'<td[^>]*data-date[^>]*>', page):
-        days[re.search(r'data-date="([^"]+)"', tag)[1]] = int(re.search(r'data-level="(\d)"', tag)[1])
-    if len(days) < 350: raise SystemExit('Could not read the contribution calendar; panels left as they were.')
-    total = int(re.search(r'([\d,]+)\s+contributions?\s+in the last year', page)[1].replace(',', ''))
-    return days, total
+def head(name, text):
+    w = width(text, 44, 'black')
+    save('t-'+name, 74, T(24, 52, text, 44, BONE, 'black') + stitch(24+w+22, 40, W-24-w-22-52) + cross(W-28, 38, 1), text)
 
-# ---------- drawing helpers
-def width(s, size): return sum(PIX.get(c, .5) for c in s)*size
-def px(x, y, s, size=12, fill='ink', anchor='start', extra=''):
-    return f'<text class="p" x="{x:g}" y="{y:g}" font-size="{size}" fill="{C.get(fill, fill)}" text-anchor="{anchor}"{extra}>{escape(s)}</text>'
-def tx(x, y, s, size=14, fill='soft', weight=400):
-    return f'<text class="s" x="{x:g}" y="{y:g}" font-size="{size}" font-weight="{weight}" fill="{C.get(fill, fill)}">{escape(s)}</text>'
-def box(x, y, w, h, fill='panel', stroke='line', r=6, sw=1, extra=''):
-    return f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" rx="{r}" fill="{C.get(fill, fill)}" stroke="{C.get(stroke, stroke)}" stroke-width="{sw}"{extra}/>'
-def bar(x, y, w, h, fill, extra=''):
-    return f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" fill="{C.get(fill, fill)}"{extra}/>'
-def art(name, x, y, w, h, extra=''):
-    return f'<image x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" href="data:image/webp;base64,{b64(name + ".webp")}"{extra}/>'
-def tags(x, y, names, fill='soft'):
-    out = ''
-    for n in names:
-        w = width(n, 12) + 16
-        out += box(x, y, w, 22, 'panel2', r=4) + px(x+8, y+15.5, n, 12, fill)
-        x += w + 7
-    return out
-def paper(x, y, lines, size=12):
-    w = max(width(s, size) for s in lines) + 24
-    out = bar(x, y, w, len(lines)*19+14, 'paper', f' stroke="{C["paperink"]}" stroke-width="2"')
-    return out + ''.join(px(x+12, y+21+i*19, s, size, 'paperink') for i, s in enumerate(lines)), w
-def segments(x, y, w, colour, n=24):
-    """A row of small blocks with a light running along it."""
-    s = w/n
-    return ''.join(bar(x+i*s, y, s-2, 4, colour, f' class="run" style="animation-delay:{i*.09:.2f}s"') for i in range(n))
-GREENS = ('#3f6f35', '#5f9a3c', '#8fc145', '#c6dd5a')
-def moss(x, y, w, seed, h=1, vines=True):
-    """Bumpy pixel moss along the top edge of a panel, in a few patches, with vines hanging from it."""
-    r = random.Random(seed); out = ''; i = 0
-    while i < w-12:
-        run = r.randrange(3, 9)*4
-        if r.random() < .85*h:
-            for k in range(0, run, 4):
-                if i+k > w-6: break
-                t = r.choice((4, 4, 8)); out += bar(x+i+k, y-t+3, 4, t+r.choice((0, 2, 4)), r.choice(GREENS))
-            if r.random() < .3*h and vines: out += vine(x+min(i+run//2, w-10), y+4, r.randrange(3, 7), r.random())
-        i += run+r.randrange(4, 12)*4
-    return out
-def grass(x, y, w, seed, h=.6):
-    """Tufts of grass and a few flowers standing on the line y."""
-    r = random.Random(seed); out = ''; i = 0
-    while i < w-16:
-        if r.random() < h:
-            for k in range(r.randrange(3, 7)):
-                t = r.choice((4, 8, 8, 12)); out += bar(x+i+k*4, y-t, 3, t, r.choice(GREENS))
-            if r.random() < .3: out += bar(x+i+6, y-17, 5, 5, r.choice(('#f2cf63', '#f5f3e6', '#ee9a62')))
-        i += r.randrange(6, 14)*4
-    return out
-def tree(x, y, size, seed):
-    """A small pixel tree with its foot at x, y."""
-    r = random.Random(seed); u = 5; out = bar(x-u, y-size*.5, u*2, size*.5, '#7a5a3c') + bar(x-u, y-size*.5, u, size*.5, '#5f452e')
-    top = y-size; rows = int(size*.68/u)
-    for j in range(rows):
-        half = round((1-abs(j/rows-.55)*1.5)*size*.42/u) + r.randrange(0, 2)
-        for i in range(-half, half+1):
-            shade = 3-min(3, int(j/rows*2.4+(i > 0)*.9+r.random()*.9))
-            out += bar(x+i*u-u/2, top+j*u, u+.3, u+.3, GREENS[shade])
-    return f'<g class="sway2" style="animation-delay:-{r.random()*4:.1f}s">{out}</g>'
-def vine(x, y, n, seed):
-    r = random.Random(seed); out = bar(x, y, 2, n*6, GREENS[0])
-    for k in range(n):
-        side = -4 if k % 2 else 2
-        out += bar(x+side, y+k*6+2, 4, 4, r.choice(GREENS[1:]))
-    return f'<g class="sway" style="animation-delay:-{r.random()*4:.1f}s">{out}</g>'
-CSS = '''.p{font-family:px,monospace}.s{font-family:%s}
-@keyframes run{0%%,30%%,100%%{opacity:.28}8%%{opacity:1}}.run{animation:run 3s linear infinite}
-@keyframes blink{0%%,100%%{opacity:1}50%%{opacity:.25}}.blink{animation:blink 2.4s ease-in-out infinite}
-@keyframes breathe{0%%,100%%{transform:scaleY(1)}50%%{transform:scaleY(1.035)}}.breathe{animation:breathe 3.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50%% 100%%}
-@keyframes zzz{0%%{opacity:0;transform:translate(0,8px)}35%%{opacity:1}100%%{opacity:0;transform:translate(12px,-22px)}}.zzz{animation:zzz 3.6s ease-out infinite}
-@keyframes float{0%%,100%%{transform:translateY(0)}50%%{transform:translateY(-6px)}}.float{animation:float 3s ease-in-out infinite}
-@keyframes sway{0%%,100%%{transform:rotate(-2.5deg)}50%%{transform:rotate(2.5deg)}}.sway2{animation:sway2 6s ease-in-out infinite;transform-box:fill-box;transform-origin:50%% 100%%}@keyframes sway2{0%%,100%%{transform:skewX(-.8deg)}50%%{transform:skewX(.8deg)}}.sway{animation:sway 5s ease-in-out infinite;transform-box:fill-box;transform-origin:50%% 0}
-@keyframes grow{from{transform:scaleX(0)}}.grow{animation:grow 1.6s cubic-bezier(.2,.8,.2,1) both;transform-box:fill-box;transform-origin:0 50%%}
-''' % SANS
-def save(name, theme, w, h, body, title, css='', pixel=True):
-    font = f"@font-face{{font-family:px;src:url(data:font/woff2;base64,{FONT}) format('woff2')}}" if pixel else ''
-    still = '@media (prefers-reduced-motion:reduce){*{animation:none!important}.moves{display:none}}'
-    (OUT/f'{name}-{theme}.svg').write_text(
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img"><title>{escape(title)}</title>'
-        f'<style>{font}{CSS}{css}{still}</style>{body}</svg>', encoding='utf8', newline='\n')
+def cards():
+    cw, ch = 252, 400; b = ''
+    pic = {}
+    pic['I'] = (f'<path d="M20 236L78 120l26 44 30-64 98 136Z" fill="#6d3a58"/><path d="M78 120l-16 32 14 8 10-10 10 12 8-14zM134 100l-20 42 14 10 10-12 12 14 12-10z" fill="{BONE}"/>'
+                f'<path d="M66 268c-6-52 22-84 60-84s66 32 60 84z" fill="{INK}"/><circle cx="84" cy="196" r="15" fill="{INK}"/><circle cx="168" cy="196" r="15" fill="{INK}"/><circle cx="84" cy="196" r="7" fill="{ROSE}"/><circle cx="168" cy="196" r="7" fill="{ROSE}"/><circle class="flick" cx="106" cy="222" r="5" fill="{ROSE}"/><circle class="flick" cx="146" cy="222" r="5" fill="{ROSE}"/><path d="M112 246q14-14 28 0l-14 11z" fill="{BLUSH}"/>')
+    pan = lambda x, y, c: f'<path d="M{x} {y-58}l-32 58h64z" fill="none" stroke="{BONE}" stroke-width="2"/><path d="M{x-36} {y}h72q-8 26-36 26t-36-26z" fill="{c}"/>'
+    pic['II'] = f'<g class="tip"><path d="M58 130H194" stroke="{BONE}" stroke-width="5"/>{pan(62, 190, ROSE)}{pan(190, 190, "#b98cff")}</g><path d="M126 96v160" stroke="{BONE}" stroke-width="6"/><path d="M90 268q36-26 72 0z" fill="{BONE}"/><circle cx="126" cy="96" r="9" fill="{ROSE}"/>'
+    pic['III'] = (f'<path d="M126 92L48 160V268H204V160Z" fill="{INK}"/><path d="M36 168L126 88 216 168" fill="none" stroke="{BONE}" stroke-width="6" stroke-linejoin="round"/><path d="M168 122V92h16v44" fill="{INK}" stroke="{BONE}" stroke-width="3"/>'
+                  f'<path class="flick" d="M126 224c-44-28-34-60-14-60 9 0 14 9 14 9s5-9 14-9c20 0 30 32-14 60z" fill="{ROSE}"/><path d="M110 268v-24q16-18 32 0v24" fill="{BLUSH}"/>')
+    for i, (n, name, line, tool) in enumerate(CARDS):
+        x = 24+i*273; y = 30 if i != 1 else 10
+        b += f'<g class="card" style="animation-delay:-{i*1.7}s"><g transform="translate({x} {y})"><rect width="{cw}" height="{ch}" rx="12" fill="{WALL}" stroke="{ASH}" stroke-width="2"/><rect x="9" y="9" width="{cw-18}" height="{ch-18}" rx="6" fill="none" stroke="{ASH}" opacity=".6"/>'
+        b += f'<clipPath id="k{i}"><path d="M20 282V130C20 84 70 66 126 48 182 66 232 84 232 130V282Z"/></clipPath><g clip-path="url(#k{i})"><rect width="{cw}" height="290" fill="{PLUM}"/><circle cx="126" cy="150" r="92" fill="#8a2f57" opacity=".8"/>'
+        for a in range(0, 360, 20): b += f'<path d="M126 150L{126+190*math.cos(math.radians(a)):.0f} {150+190*math.sin(math.radians(a)):.0f}" stroke="{BLUSH}" opacity=".22"/>'
+        b += pic[n] + f'</g><path d="M20 282V130C20 84 70 66 126 48 182 66 232 84 232 130V282Z" fill="none" stroke="{BONE}" stroke-width="2.5"/>'
+        b += T(126, 38, n, 24, BLUSH, 'black', 'middle') + cross(28, 34, .8) + cross(224, 34, .8)
+        b += T(126, 322, name, 36, BONE, 'black', 'middle') + T(126, 349, line, 19, BLUSH, anchor='middle') + T(126, 374, tool, 17, ASH, anchor='middle') + '</g></g>'
+    save('cards', 444, b, '; '.join(f'{c[1]}: {c[2]}' for c in CARDS), '@keyframes card{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}.card{animation:card 6s ease-in-out infinite}@keyframes tip{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}.tip{animation:tip 5s ease-in-out infinite;transform-origin:126px 130px}')
 
-# ---------- panels
-def intro(t):
-    note, w = paper(110, 14, ['WELCOME! MY HUMAN BUILDS GAMES,', 'I SUPERVISE.'])
-    save('intro', t, W, 92, art('paw', 14, 2, 78, 84, ' class="breathe"') + note +
-         f'<path d="M110 30l-12 6 12 6z" fill="{C["paper"]}"/><path d="M0 85H{W}" stroke="{C["line"]}" stroke-width="2" stroke-dasharray="7 6"/>' + tree(790, 85, 74, 5) + tree(738, 85, 50, 6) + tree(690, 85, 34, 9) + grass(400, 85, 440, 7), 'The calico cat says hello')
+def glass(kind, cx, colour, uid):
+    s = f'stroke="{BONE}" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round"'
+    if kind == 'martini': return liquid(cx, 30, 60, 24, 1, .85, colour, uid) + f'<path d="M{cx-30} 24H{cx+30}L{cx} 62ZM{cx} 62V88M{cx-16} 88H{cx+16}" {s}/>'
+    if kind == 'coupe': return f'<clipPath id="{uid}"><path d="M{cx-26} 28q0 30 26 30t26-30z"/></clipPath><g clip-path="url(#{uid})"><rect x="{cx-30}" y="36" width="60" height="30" fill="{colour}"/></g><path d="M{cx-28} 26q0 34 28 34t28-34zM{cx} 60V88M{cx-16} 88H{cx+16}" {s}/>'
+    if kind == 'shot': return liquid(cx, 28, 80, 19, 14, .75, colour, uid) + f'<path d="M{cx-22} 24H{cx+22}L{cx+17} 88H{cx-17}Z" {s}/>'
+    return liquid(cx, 32, 82, 24, 24, .62, colour, uid) + f'<rect x="{cx-27}" y="28" width="54" height="60" rx="5" {s}/><rect x="{cx-15}" y="50" width="17" height="17" rx="3" fill="#fff" opacity=".35" transform="rotate(14 {cx-6} 58)"/>'
+def pours():
+    n = len(POURS); h = 112
+    for i, (name, line, tool, link, colour, kind) in enumerate(POURS):
+        top, bot = i == 0, i == n-1
+        b = f'<path d="M25 {h+9}V{10 if top else -9}' + ('H821' if top else 'M821 -9') + f'V{h-10 if bot else h+9}' + (f'H25' if bot else '') + f'" fill="none" stroke="{ASH}" stroke-width="2"/>'
+        b = f'<rect x="25" y="{10 if top else 0}" width="796" height="{h-(10 if top else 0)-(10 if bot else 0)}" fill="{WALL}"/>' + (f'<path d="M25 {h}V10H821V{h}" fill="none" stroke="{ASH}" stroke-width="2"/>' if top else f'<path d="M25 0V{h-10}H821V0" fill="none" stroke="{ASH}" stroke-width="2"/>' if bot else f'<path d="M25 0V{h}M821 0V{h}" stroke="{ASH}" stroke-width="2"/>')
+        b += ('' if bot else f'<path d="M130 {h-.5}H790" stroke="{ASH}" opacity=".3"/>') + glass(kind, 82, colour, f'q{i}')
+        state = 'Play' if link else 'Private'; sw = width(state, 30, 'black'); nw = width(name, 38, 'black')
+        b += T(132, 54, name, 38, BONE, 'black') + T(132, 84, line, 20, '#d9c6cd') + T(790, 52, state, 30, ROSE if link else ASH, 'black', 'end') + T(790, 84, tool, 17, ASH, anchor='end')
+        b += f'<path d="M{132+nw+16:.0f} 50H{790-sw-16:.0f}" stroke="{ASH}" stroke-width="2.4" stroke-dasharray="0 9" stroke-linecap="round" opacity=".7"/>'
+        if link: b += f'<path class="flick" d="M{790-sw:.0f} 59h{sw:.0f}" stroke="{ROSE}" stroke-width="2"/>'
+        save(f'pour{i+1}', h, b, f'{name}. {line} {tool}. {state}.')
 
-def hero(t, total):
-    level = int(total**.5); lo, hi = level**2, (level+1)**2
-    x, w = 424, 420
-    b = art('room', 0, 8, 414, 414)
-    b += '<g class="float">' + box(8, 18, 92, 38, '#0d1117', '#4fe0a8', r=2, sw=2) + px(54, 34, '+10 XP', 12, '#4fe0a8', 'middle') + px(54, 49, 'GAME DEV', 12, '#ffd166', 'middle') + '</g>'
-    b += box(x, 14, w-2, 402, r=10) + moss(x+215, 14, w-230, 3)
-    b += px(x+24, 46, 'COMPUTER SCIENCE / GAMES', 12, 'soft') + px(x+24, 92, 'INOMUU', 48, 'ink')
-    b += tx(x+24, 122, 'I turn ideas into games and tools', 15, 'ink') + tx(x+24, 143, 'through code and curiosity.', 15, 'ink')
-    s = 'Now making: a Roblox action RPG'
-    b += box(x+24, 160, width(s, 12)+42, 26, 'panel2', 'moss', r=13) + f'<circle class="blink" cx="{x+40}" cy="173" r="4" fill="{C["moss"]}"/>' + px(x+52, 177.5, s, 12, 'moss')
-    b += tags(x+24, 198, ['Games', 'Web', 'AI', 'Roblox', 'Unity'])
-    b += box(x+24, 236, w-50, 78, 'panel2', 'frame', r=6, sw=2)
-    b += px(x+40, 258, f'LV {level}', 12, 'ink') + px(x+w-42, 258, f'EXP {total:,}', 12, 'ink', 'end')
-    full = w-82
-    b += bar(x+40, 267, full, 10, 'bar') + bar(x+40, 267, max(4, full*(total-lo)/(hi-lo)), 10, 'moss', ' class="grow"')
-    b += px(x+40, 300, 'NEXT LV UP', 12, 'soft') + px(x+w-42, 300, f'{hi-total}', 12, 'gold', 'end')
-    b += box(x+24, 328, 72, 72, 'paper', 'line', r=4) + art('happy', x+28, 331, 64, 66)
-    b += px(x+110, 345, 'CALICO CAT  LV 99', 12, 'ink')
-    for i, (n, part, col, word) in enumerate((('HUNGER', 1, 'rust', 'ALWAYS'), ('SLEEP', .82, 'moss', 'OK'))):
-        y = 368 + i*22
-        b += px(x+110, y, n, 12, 'soft') + bar(x+166, y-9, 156, 9, 'bar') + bar(x+166, y-9, 156*part, 9, col, ' class="grow"') + px(x+w-26, y, word, 12, col, 'end')
-    b += grass(x+110, 415, w-130, 44, .7)
-    save('hero', t, W, 424, b, f'inomuu, computer science and games. Level {level} with {total} contributions in the last year.')
-
-def stack(t):
-    n = len(STACK); names = [width(x, 12) for _, x in STACK]; pad = (W-10*(n-1)-sum(names)-42*n)/n; b = ''; x = 0
+def shelf():
+    h = 292; b = f'<defs><linearGradient id="w" x2="0" y2="1"><stop stop-color="{PLUM}"/><stop offset="1" stop-color="#b04a78"/></linearGradient></defs>'
+    for i in range(3):      # arched windows behind the bottles
+        x = 32+i*266; b += f'<path class="flick" style="animation-duration:{5+i}s" d="M{x} 226V90Q{x} 30 {x+125} 10Q{x+250} 30 {x+250} 90V226Z" fill="url(#w)" opacity=".8"/>'
+        b += f'<path d="M{x+125} 10V226M{x+62} 26V226M{x+188} 26V226M{x} 120H{x+250}" stroke="{INK}" stroke-width="5"/>'
+    shapes = ['M-17-168h34v38q0 14 14 24 12 9 12 26V0h-86v-80q0-17 12-26 14-10 14-24z', 'M-13-178h26v56q26 12 26 44V0h-78v-78q0-32 26-44z', 'M-15-160h30v34q34 14 34 62 0 40-20 64h-58q-20-24-20-64 0-48 34-62z']
+    cols = ['#ff4f7e', '#b98cff', '#ff8f6b', '#f3a6bb', '#d13f7d', '#8f6bff']
     for i, (k, name) in enumerate(STACK):
-        size = 12; w = names[i]+42+pad
+        cx = 88+i*134; s = shapes[i % 3]
         icon = base64.b64encode((ART/f'icons/{k}.svg').read_bytes()).decode()
-        whole = 34+8+width(name, size); left = x+(w-whole)/2
-        b += box(x+1, 9, w-2, 54, r=8) + moss(x+8, 9, w-16, i+20, .8, False)
-        b += f'<rect x="{left:.1f}" y="19" width="34" height="34" rx="7" fill="#f4f5ec"/><image x="{left+5:.1f}" y="24" width="24" height="24" href="data:image/svg+xml;base64,{icon}"/>'
-        b += px(left+42, 40.5, name, size, 'ink'); x += w+10
-    save('stack', t, W, 72, b, 'Tools: ' + ', '.join(n for _, n in STACK))
+        b += f'<clipPath id="b{i}"><path d="{s}"/></clipPath><g transform="translate({cx} 226)"><path d="{s}" fill="#1b0f18" opacity=".82"/><g clip-path="url(#b{i})"><path class="wave" d="M-130-104{"q10-5 20 0t20 0"*8}V5H-130Z" fill="{cols[i]}" opacity=".85"/><rect x="-36" y="-190" width="7" height="190" fill="#fff" opacity=".22"/></g><path d="{s}" fill="none" stroke="#080508" stroke-width="4"/>'
+        b += f'<rect x="-14" y="{-190 if i%3==1 else (-172 if i%3==2 else -180)}" width="28" height="16" rx="3" fill="#080508"/><rect x="-27" y="-72" width="54" height="54" fill="{BONE}" stroke="#080508" stroke-width="3"/><image x="-17" y="-62" width="34" height="34" href="data:image/svg+xml;base64,{icon}"/></g>'
+        b += T(cx, 270, name, 20, BONE, anchor='middle')
+    b += f'<rect x="16" y="226" width="814" height="12" fill="#3b2433"/><rect x="16" y="226" width="814" height="3" fill="{ASH}" opacity=".6"/>'
+    save('shelf', h, b, 'Tools: ' + ', '.join(n for _, n in STACK))
 
-def heading(t, i, name):
-    x = 40 + len(name)*13.5 + 26
-    b = px(0, 28, f'{i:02d} /', 12, 'moss') + f'<text class="s" x="40" y="30" font-size="23" font-weight="700" fill="{C["ink"]}">{escape(name)}</text>'
-    b += bar(x, 22, W-x, 1, 'line') + moss(x+30, 23, W-x-40, i+40, .45) + f'<g class="slide">{bar(x, 21, 60, 3, "leaf")}</g>'
-    save(f'h{i}', t, W, 44, b, name, f'@keyframes slide{{0%{{transform:none}}50%{{transform:translateX({W-x-60:.0f}px)}}100%{{transform:none}}}}.slide{{animation:slide 9s ease-in-out infinite}}')
-
-def about_tags(t):
-    save('about', t, W, 30, tags(0, 3, ABOUT_TAGS), ', '.join(ABOUT_TAGS))
-
-def quests(t):
-    cw = 270; b = ''
-    note, w = paper(0, 0, ['OCCUPIED.'])
-    b += art('peek', 712, 4, 92, 64) + f'<g transform="translate({690-w:.0f} 16)">{note}</g>'
-    for i, (title, tool) in enumerate(QUESTS):
-        x = 1 + i*(cw+17)
-        b += box(x, 65, cw, 136, r=4) + moss(x+80, 65, cw-90 if i < 2 else 20, i+60) + bar(x+16, 58, width('QUEST', 12)+16, 15, 'gold') + px(x+24, 70, 'QUEST', 12, '#20152f' if t == 'dark' else '#fff')
-        b += tx(x+18, 102, title[0], 17, 'ink', 600) + tx(x+18, 124, title[1], 17, 'ink', 600) + px(x+18, 153, tool, 12, 'soft')
-        b += segments(x+18, 176, cw-36, 'gold', 18)
-    save('quests', t, W, 204, b, 'Right now: ' + '; '.join(' '.join(q[0]) for q in QUESTS))
-
-def work(t, i, item):
-    num, kind, name, lines, tg, link, col = item
-    w = 416; state = 'PLAY >' if link else 'PRIVATE'
-    sw = width(state, 12) + 18
-    b = '<g transform="translate(0 8)">' + box(1, 1, w-2, 176, r=8) + moss(190, 1, w-205, i+70, .8, False) + px(20, 32, f'{num} / {kind}', 12, col)
-    b += box(w-20-sw, 16, sw, 24, 'panel2', col if link else 'line', r=4) + px(w-11-sw, 32.5, state, 12, col if link else 'soft')
-    b += tx(20, 66, name, 21, 'ink', 700) + tx(20, 91, lines[0], 14.5) + tx(20, 111, lines[1], 14.5) + tags(20, 124, tg) + segments(20, 161, w-40, col) + '</g>'
-    save(f'work{i}', t, w, 186, b, f'{name}: {" ".join(lines)} {"Playable" if link else "Private project"}.')
-
-def feats(t):
-    b = ''
-    for i, (name, line, col) in enumerate(FEATS):
-        x = 1 + i*430
-        b += box(x, 7, 414, 78, r=8) + moss(x+230, 7, 170, i+81)
-        # medal: pixel shield with a star
-        b += f'<g transform="translate({x+20} 22)"><path d="M0 0H44V28H38V36H30V44H14V36H6V28H0Z" fill="{C[col]}"/><path d="M5 5H39V25H33V32H27V39H17V32H11V25H5Z" fill="{C["panel2"]}"/><path class="blink" d="M20 9h4v7h8v4h-4v4h2v6h-4v-3h-8v3h-4v-6h2v-4h-4v-4h8z" fill="{C[col]}"/></g>'
-        b += px(x+82, 32, 'ACHIEVEMENT UNLOCKED', 12, col) + tx(x+82, 53, name, 17, 'ink', 700) + tx(x+82, 72, line, 13.5)
-    b += box(216, 98, 414, 78, 'panel2', 'rust', r=8, sw=2, extra=' stroke-dasharray="6 5"') + art('sleep', 230, 109, 78, 48, ' class="breathe"')
-    b += px(322, 123, 'SECRET ACHIEVEMENT', 12, 'rust') + tx(322, 144, 'Nap Master', 17, 'ink', 700) + tx(322, 163, 'Calico cat, undefeated since forever', 13.5)
-    save('feats', t, W, 180, b, 'Achievements: ' + '; '.join(f'{a}, {c}' for a, c, _ in FEATS) + '; Nap Master, the calico cat')
-
-def activity(t, days, total):
+def log(days, total):
     first = datetime.date.fromisoformat(min(days)); first -= datetime.timedelta((first.weekday()+1) % 7)
-    level = {}
+    cols = 1+(datetime.date.fromisoformat(max(days))-first).days//7; p = 798/cols; q = p-3
+    shade = ['#241520', '#6b2645', '#a8365f', '#ec4b7b', '#ffc0d1']; b = ''; months = {}
     for d, v in days.items():
-        k = (datetime.date.fromisoformat(d)-first).days; level[k//7, k % 7] = v
-    cols = max(c for c, _ in level)+1
-    p = (W-4)/cols; s = p-3; top = 34
-    # the snake walks from food to nearest food, one square at a time
-    todo = {k for k, v in level.items() if v}; pos = (-1, 3); path = [pos]; eaten = {}
-    while todo:
-        goal = min(todo, key=lambda k: (abs(k[0]-pos[0])+abs(k[1]-pos[1]), k))
-        while pos != goal:
-            dx, dy = goal[0]-pos[0], goal[1]-pos[1]
-            pos = (pos[0]+(dx > 0)-(dx < 0), pos[1]) if dx else (pos[0], pos[1]+(dy > 0)-(dy < 0))
-            path.append(pos)
-            if pos in todo: todo.discard(pos); eaten[pos] = len(path)-1
-    path += [(pos[0]+i, pos[1]) for i in range(1, cols-pos[0]+6)]
-    n = len(path)-1; hold = 14; dur = (n+hold)*.13
-    at = lambda i: i/(n+hold)
-    xy = lambda c: (2+c[0]*p, top+c[1]*p)
-    b = px(0, 16, f'{total:,} CONTRIBUTIONS IN THE LAST YEAR', 12, 'soft')
-    b += px(W, 16, f'{sum(v > 0 for v in days.values())} ACTIVE DAYS', 12, 'leaf', 'end')
-    for c, v in sorted(level.items()):
-        x, y = xy(c)
-        eat = (f'<animate attributeName="fill" calcMode="discrete" dur="{dur:.2f}s" repeatCount="indefinite" keyTimes="0;{at(eaten[c]):.4f}" values="{C["cells"][v]};{C["cells"][0]}"/>' if c in eaten else '')
-        b += f'<rect x="{x:.1f}" y="{y:.1f}" width="{s:.1f}" height="{s:.1f}" rx="2" fill="{C["cells"][v]}"' + (f'>{eat}</rect>' if eat else '/>')
-    body = ''
-    for k in range(5, -1, -1):                      # tail first, head on top
-        spots = [path[max(0, i-k)] for i in range(n+1)]
-        # keep only corners so the file stays small
-        keep = [i for i in range(n+1) if i in (0, n) or not (spots[i][0]-spots[i-1][0] == spots[i+1][0]-spots[i][0] and spots[i][1]-spots[i-1][1] == spots[i+1][1]-spots[i][1])]
-        vals = ';'.join('%.1f %.1f' % xy(spots[i]) for i in keep) + ';%.1f %.1f' % xy(spots[n])
-        times = ';'.join(f'{at(i):.5f}' for i in keep) + ';1'
-        q = s - k*.9; o = (s-q)/2
-        eye = f'<rect x="{s*.6:.1f}" y="{s*.25:.1f}" width="2.6" height="2.6" fill="#10201c"/>' if k == 0 else ''
-        body += f'<g><rect x="{o:.1f}" y="{o:.1f}" width="{q:.1f}" height="{q:.1f}" rx="2.5" fill="{C["sky"]}" opacity="{1-k*.09:.2f}"/>{eye}<animateTransform attributeName="transform" type="translate" dur="{dur:.2f}s" repeatCount="indefinite" values="{vals}" keyTimes="{times}"/></g>'
-    b += f'<g class="moves">{body}</g>'
-    y = top+7*p+14
-    b += bar(2, y, W-4, 7, 'bar') + f'<rect class="moves" x="2" y="{y:.1f}" width="0" height="7" fill="{C["sky"]}"><animate attributeName="width" dur="{dur:.2f}s" repeatCount="indefinite" values="0;{W-4};{W-4}" keyTimes="0;{at(max(eaten.values(), default=1)):.4f};1"/></rect>'
-    # the cat walks past underneath
-    gy = y+90
-    b += f'<path d="M0 {gy:.0f}H{W}" stroke="{C["line"]}" stroke-width="2" stroke-dasharray="7 6"/>' + ''.join(tree(a, gy, h, a) for a, h in ((40, 72), (92, 46), (250, 58), (430, 76), (486, 44), (640, 54), (770, 78), (818, 50))) + grass(0, gy, W, 12, .8) + f'<g class="walk"><g class="s1">{art("walk1", 0, gy-68, 96, 71)}</g><g class="s2">{art("walk2", 0, gy-68, 96, 71)}</g></g>'
-    css = f'@keyframes walk{{from{{transform:translateX(-110px)}}to{{transform:translateX({W+10}px)}}}}.walk{{animation:walk 16s linear infinite}}@keyframes s1{{0%,49.9%{{opacity:1}}50%,100%{{opacity:0}}}}.s1{{animation:s1 .5s infinite}}.s2{{opacity:0;animation:s1 .5s -.25s infinite}}'
-    save('activity', t, W, round(gy+4), b, f'{total} contributions in the last year, being eaten by a snake', css)
+        D = datetime.date.fromisoformat(d); k = (D-first).days; c, r = k//7, k % 7
+        if D.day <= 7 and r == 0: months[c] = D.strftime('%b')
+        b += f'<rect x="{24+c*p:.1f}" y="{30+r*p:.1f}" width="{q:.1f}" height="{q:.1f}" rx="2" fill="{shade[v]}"' + (f' class="glow" style="animation-delay:{c*.05:.2f}s"/>' if v else '/>')
+    for c, m in months.items(): b += T(24+c*p, 18, m, 16, ASH)
+    y = 30+7*p+84
+    r = random.Random(5)
+    for i, x in enumerate((60, 92, 118, 420, 446, 742, 774, 800)):   # candles on the bar
+        t = r.choice((22, 34, 46)); b += f'<rect x="{x-8}" y="{y-t:.0f}" width="16" height="{t}" fill="#d9c0c6"/><path d="M{x-8} {y-t:.0f}h16v9q-3 6-5 0-2 10-5 2-3 5-6-2z" fill="{BONE}"/>' + glow(x, round(y-t-14), 30, 30, .45, f'c{i}', i*.37) + f'<path class="flick" style="animation-delay:-{i*.37}s" d="M{x} {y-t-26:.0f}q9 13 0 24-9-11 0-24z" fill="{ROSE}"/><path d="M{x} {y-t-14:.0f}q4 6 0 11-4-5 0-11z" fill="#ffe3ea"/>'
+    b += T(268, y-18, f'{total:,} drinks poured', 24, BONE, 'black', 'middle') + T(594, y-18, 'and nobody is counting', 24, ASH, 'black', 'middle')
+    b += f'<rect x="16" y="{y:.0f}" width="814" height="10" fill="#3b2433"/><rect x="16" y="{y:.0f}" width="814" height="2.5" fill="{ASH}" opacity=".6"/>'
+    save('log', round(y+24), b, f'{total} contributions in the last year', '@keyframes glow{0%,12%,100%{filter:none}5%{filter:brightness(1.9)}}.glow{animation:glow 6s linear infinite}')
 
-def talk(t):
-    b = box(2, 22, W-4, 168, 'panel', 'frame', r=8, sw=3) + moss(330, 22, W-350, 91, 1.1) + box(22, 44, 160, 143, 'panel2', 'gold', r=4, sw=2)
-    b += art('portrait', 12, 10, 180, 178)
-    b += px(212, 66, 'INOMUU', 24, 'gold')
-    css = ''; T = 13
-    clock = .5
-    for i, s in enumerate(TALK):
-        y = 98 + i*30; w = width(s, 24); size = 24
-        if w > W-244: size = 12*(W-244)/w*2; w = W-244
-        d = len(s)*.055
-        b += px(212, y, s, f'{size:g}', 'ink') + f'<rect class="c{i}" x="211" y="{y-22}" width="{w+8:.0f}" height="29" fill="{C["panel"]}" opacity="0"/>'
-        # a cover the colour of the box slides off letter by letter
-        css += f'@keyframes c{i}{{0%{{opacity:1;transform:none;animation-timing-function:step-end}}{clock/T*100:.2f}%{{opacity:1;transform:none;animation-timing-function:steps({len(s)})}}{(clock+d)/T*100:.2f}%{{opacity:1;transform:scaleX(0)}}100%{{opacity:1;transform:scaleX(0)}}}}.c{i}{{transform-box:fill-box;transform-origin:100% 0;animation:c{i} {T}s infinite}}'
-        clock += d+.35
-    b += f'<path class="blink" d="M{W-36} 168h14l-7 9z" fill="{C["gold"]}"/>'
-    b += grass(214, 188, W-294, 33, .55)
-    save('talk', t, W, 194, b, ' '.join(TALK), css)
-
-def city(t):
-    h = 330
-    b = f'<defs><clipPath id="r"><rect width="{W}" height="{h}" rx="10"/></clipPath></defs><g clip-path="url(#r)">{art("city", 0, 0, W, h)}'
-    for i in range(16):                             # leaves drifting past
-        r = random.Random(i)
-        b += f'<rect class="leaf" style="animation-delay:-{r.random()*14:.1f}s;animation-duration:{11+r.random()*7:.1f}s" x="{r.randrange(-60, W-60)}" y="{r.randrange(-60, 120)}" width="5" height="5" fill="{r.choice(GREENS[1:])}"/>'
-    b += '</g>'
-    for i, (x, z) in enumerate(((534, 12), (546, 24))):
-        b += f'<g class="zzz" style="animation-delay:{i*1.4:.1f}s">' + px(x, h-102, 'Z', z, '#22332c') + '</g>'
-    save('city', t, W, h, b, 'A flooded, overgrown city. End of the tour. The cat went to sleep.',
-         '@keyframes leaf{from{transform:translate(0,0)}to{transform:translate(190px,330px)}}.leaf{animation:leaf 14s linear infinite}')
-
-# ---------- page
-def pic(name, alt, w='100%', link=''):
-    s = (f'<picture><source media="(prefers-color-scheme: light)" srcset="panels/{name}-light.svg">'
-         f'<img src="panels/{name}-dark.svg" width="{w}" alt="{escape(alt)}"></picture>')
-    return f'<a href="{link}">{s}</a>' if link else s
-
-def page(total):
-    P = lambda s: f'<p align="center">{s}</p>\n'
-    H = lambda i, n: f'<p>{pic(f"h{i}", n)}</p>\n'
-    out = [P(pic('intro', 'The calico cat says: Welcome! My human builds games, I supervise.')),
-           P(pic('hero', 'inomuu. Computer science and games. I turn ideas into games and tools through code and curiosity.')),
-           P(pic('stack', 'Tools: ' + ', '.join(n for _, n in STACK))),
-           H(1, HEADINGS[0]), ABOUT + '\n', f'<p>{pic("about", ", ".join(ABOUT_TAGS))}</p>\n',
-           H(2, HEADINGS[1]), P(pic('quests', '; '.join(' '.join(q[0]) for q in QUESTS))),
-           H(3, HEADINGS[2])]
-    cards = [pic(f'work{i}', f'{w[2]}: {" ".join(w[3])} {"Play it" if w[5] else "Private project"}', '49%', w[5]) for i, w in enumerate(WORK, 1)]
-    out += [P(' '.join(cards[i:i+2])) for i in range(0, len(cards), 2)]
-    out += [H(4, HEADINGS[3]), P(pic('feats', '; '.join(f'{a}: {c}' for a, c, _ in FEATS) + '; Nap Master: the calico cat')),
-            H(5, HEADINGS[4]), P(pic('activity', f'{total:,} contributions in the last year')),
-            H(6, HEADINGS[5]), P(pic('talk', ' '.join(TALK))),
-            P(pic('city', 'A flooded, overgrown city. End of the tour. The cat went to sleep.'))]
-    (HERE/'README.md').write_text('\n'.join(out), encoding='utf8', newline='\n')
+def last():
+    h = 423; b = img('bar', 0, 0, W, h) + f'<defs><linearGradient id="v" x2="0" y2="1"><stop offset=".6" stop-color="{INK}" stop-opacity="0"/><stop offset="1" stop-color="{INK}" stop-opacity=".85"/></linearGradient></defs><rect width="{W}" height="{h}" fill="url(#v)"/>' + sparks(12, 60, 780, 400, 7)
+    b += glow(641, 140, 120, 120, .3, 'gw')
+    for i, s in enumerate(LAST): b += T(W/2, 398, s, 32, BONE, 'text', 'middle', f' class2="" style="animation-delay:{i*4}s;paint-order:stroke;stroke:#0e090d;stroke-width:6px"').replace('class="text"', f'class="text say s{i}"')
+    b = b.replace(' class2=""', '') + f'<rect x="1.5" y="1.5" width="{W-3}" height="{h-3}" fill="none" stroke="#3b2f38" stroke-width="3"/>'
+    save('last', h, b, ' '.join(LAST), '@keyframes say{0%{opacity:0}5%,45%{opacity:1}50%,100%{opacity:0}}.say{animation:say 8s linear infinite both}@media (prefers-reduced-motion:reduce){.s1{display:none}}')
 
 def main():
-    days, total = numbers()
+    q = urllib.request.Request(f'https://github.com/users/{USER}/contributions', headers={'User-Agent': 'profile-page'}); page = urllib.request.urlopen(q, timeout=30).read().decode()
+    days = {re.search(r'data-date="([^"]+)"', t)[1]: int(re.search(r'data-level="(\d)"', t)[1]) for t in re.findall(r'<td[^>]*data-date[^>]*>', page)}
+    total = int(re.search(r'([\d,]+)\s+contributions?\s+in the last year', page)[1].replace(',', '')); active = sum(v > 0 for v in days.values())
     OUT.mkdir(exist_ok=True)
-    for f in OUT.glob('*.svg'): f.unlink()
-    for t, colours in THEMES.items():
-        C.clear(); C.update(colours)
-        intro(t); hero(t, total); stack(t); about_tags(t); quests(t); feats(t); activity(t, days, total); talk(t); city(t)
-        for i, n in enumerate(HEADINGS, 1): heading(t, i, n)
-        for i, w in enumerate(WORK, 1): work(t, i, w)
-    page(total)
-    print(f'{total} contributions, {sum(f.stat().st_size for f in OUT.iterdir())//1024} KB of panels')
-
+    sign(); tab(total, active); cards(); pours(); shelf(); log(days, total); last()
+    heads = [('cards', 'On the cards'), ('menu', 'House pours'), ('shelf', 'Behind the bar'), ('log', 'Night log')]
+    for k, v in heads: head(k, v)
+    P = lambda n, alt: f'<img src="panels/{n}.svg" width="100%" align="top" alt="{escape(alt)}">'
+    H = dict(heads); blk = lambda *a: '<p>' + ''.join(a) + '</p>\n'
+    rows = [(f'<a href="{x[3]}">' + P(f'pour{i}', f'{x[0]}: {x[1]}') + '</a>') if x[3] else P(f'pour{i}', f'{x[0]}: {x[1]} Private.') for i, x in enumerate(POURS, 1)]
+    (HERE/'README.md').write_text('\n'.join([blk(P('sign', 'Inomuu. Computer science, games, late hours.')), ABOUT + '\n', blk(P('tab', f'{total} contributions this year')),
+        blk(P('t-cards', H['cards']), P('cards', '; '.join(f'{c[1]}: {c[2]}' for c in CARDS))), blk(P('t-menu', H['menu']), *rows),
+        blk(P('t-shelf', H['shelf']), P('shelf', ', '.join(n for _, n in STACK))), blk(P('t-log', H['log']), P('log', f'{total} contributions in the last year')), blk(P('last', ' '.join(LAST)))]), encoding='utf8', newline='\n')
+    print(total, active, sum(f.stat().st_size for f in OUT.iterdir())//1024, 'KB')
 main()
