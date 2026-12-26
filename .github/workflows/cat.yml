@@ -1,0 +1,31 @@
+name: Pet the cat
+# The PET and TREAT buttons open a new issue titled "pet" or "treat". This counts it, says thanks and closes it.
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: write
+  issues: write
+concurrency: profile
+jobs:
+  cat:
+    if: github.event.issue.title == 'pet' || github.event.issue.title == 'treat'
+    runs-on: ubuntu-latest
+    env:
+      WHAT: ${{ github.event.issue.title }}
+      NUMBER: ${{ github.event.issue.number }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python build.py --count "$WHAT"
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add panels README.md art/cats.json
+          git diff --cached --quiet || { git commit -m "The cat says thanks"; git push; }
+      - run: gh issue close "$NUMBER" --comment "Purr. Thank you! The number on the button goes up in a minute."
