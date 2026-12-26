@@ -11,7 +11,7 @@ EGGY = 'https://inomuu.github.io/eggy-chess/'
 
 ABOUT = ('I study computer science and build **games**, **web apps** and **AI tools**. '
          'I like taking an idea the whole way myself, from the first rough version to something people can play.')
-ABOUT_TAGS = ['Game development', 'Full-stack web', 'AI apps', 'Roblox', 'Unity']
+ABOUT_TAGS = ['Game development', 'Full-stack web', 'AI apps', 'Roblox']
 QUESTS = [(['Raising a snow valley', 'and its bear boss'], 'Roblox + Luau'),
           (['Balancing a roguelite', 'with 24 heroes'], 'TypeScript'),
           (['Building a home', 'for AI characters'], 'Next.js + AI')]
@@ -22,7 +22,7 @@ WORK = [('01', 'BOARD GAME', 'Eggy Chess', ['Three in a row with eggs in three s
         ('04', 'AI CHARACTERS', 'Mellow AI', ['A place to create characters', 'and chat with them.'], ['Next.js', 'AI'], '', 'rust')]
 FEATS = [('Egg Master', 'Eggy Chess is live and playable', 'moss'), ('Full Party', '24 heroes playable in Etherblade', 'gold')]
 TALK = ['HEY, THANKS FOR STOPPING BY!', 'I MAKE GAMES AND TOOLS.', 'MIND THE VINES ON YOUR WAY OUT.']
-STACK = [('figma', 'FIGMA'), ('chatgpt', 'CHATGPT'), ('blender', 'BLENDER'), ('claude', 'CLAUDE'), ('robloxstudio', 'ROBLOX STUDIO'), ('unity', 'UNITY')]
+STACK = [('figma', 'FIGMA'), ('chatgpt', 'CHATGPT'), ('claude', 'CLAUDE'), ('robloxstudio', 'ROBLOX STUDIO')]
 HEADINGS = ['About', 'Right now', 'Selected work', 'Achievements', 'Activity', 'Before you go']
 
 HERE = Path(__file__).parent
@@ -146,13 +146,13 @@ def hero(t, total):
     b += tx(x+24, 122, 'I turn ideas into games and tools', 15, 'ink') + tx(x+24, 143, 'through code and curiosity.', 15, 'ink')
     s = 'Now making: a Roblox action RPG'
     b += box(x+24, 160, width(s, 12)+42, 26, 'panel2', 'moss', r=13) + f'<circle class="blink" cx="{x+40}" cy="173" r="4" fill="{C["moss"]}"/>' + px(x+52, 177.5, s, 12, 'moss')
-    b += tags(x+24, 198, ['Games', 'Web', 'AI', 'Roblox', 'Unity'])
+    b += tags(x+24, 198, ['Games', 'Web', 'AI', 'Roblox'])
     b += box(x+24, 236, w-50, 78, 'panel2', 'frame', r=6, sw=2)
     b += px(x+40, 258, f'LV {level}', 12, 'ink') + px(x+w-42, 258, f'EXP {total:,}', 12, 'ink', 'end')
     full = w-82
     b += bar(x+40, 267, full, 10, 'bar') + bar(x+40, 267, max(4, full*(total-lo)/(hi-lo)), 10, 'moss', ' class="grow"')
     b += px(x+40, 300, 'NEXT LV UP', 12, 'soft') + px(x+w-42, 300, f'{hi-total}', 12, 'gold', 'end')
-    b += box(x+24, 328, 72, 72, 'paper', 'line', r=4) + art('happy', x+28, 331, 64, 66)
+    b += f'<clipPath id="cat"><rect x="{x+24}" y="328" width="72" height="72" rx="6"/></clipPath>' + art('cute', x+24, 328, 72, 72, ' clip-path="url(#cat)"') + f'<rect x="{x+24}" y="328" width="72" height="72" rx="6" fill="none" stroke="#b9a7cc" stroke-width="2"/>'
     b += px(x+110, 345, 'CALICO CAT  LV 99', 12, 'ink')
     for i, (n, part, col, word) in enumerate((('HUNGER', 1, 'rust', 'ALWAYS'), ('SLEEP', .82, 'moss', 'OK'))):
         y = 368 + i*22
@@ -258,7 +258,7 @@ def activity(t, days, total):
     save('activity', t, W, round(gy+4), b, f'{total} contributions in the last year, being eaten by a snake', css)
 
 def talk(t):
-    b = box(2, 22, W-4, 168, 'panel', 'frame', r=8, sw=3) + moss(330, 22, W-350, 91, 1.1) + box(22, 44, 160, 143, 'panel2', 'gold', r=4, sw=2)
+    b = box(2, 22, W-4, 168, 'panel', 'frame', r=8, sw=3) + moss(330, 22, W-350, 91, 1.1)
     b += art('portrait', 12, 10, 180, 178)
     b += px(212, 66, 'INOMUU', 24, 'gold')
     css = ''; T = 13

@@ -2,13 +2,13 @@
 
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="panels/hero-light.svg"><img src="panels/hero-dark.svg" width="100%" alt="inomuu. Computer science and games. I turn ideas into games and tools through code and curiosity."></picture></p>
 
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="panels/stack-light.svg"><img src="panels/stack-dark.svg" width="100%" alt="Tools: FIGMA, CHATGPT, BLENDER, CLAUDE, ROBLOX STUDIO, UNITY"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="panels/stack-light.svg"><img src="panels/stack-dark.svg" width="100%" alt="Tools: FIGMA, CHATGPT, CLAUDE, ROBLOX STUDIO"></picture></p>
 
 <p><picture><source media="(prefers-color-scheme: light)" srcset="panels/h1-light.svg"><img src="panels/h1-dark.svg" width="100%" alt="About"></picture></p>
 
 I study computer science and build **games**, **web apps** and **AI tools**. I like taking an idea the whole way myself, from the first rough version to something people can play.
 
-<p><picture><source media="(prefers-color-scheme: light)" srcset="panels/about-light.svg"><img src="panels/about-dark.svg" width="100%" alt="Game development, Full-stack web, AI apps, Roblox, Unity"></picture></p>
+<p><picture><source media="(prefers-color-scheme: light)" srcset="panels/about-light.svg"><img src="panels/about-dark.svg" width="100%" alt="Game development, Full-stack web, AI apps, Roblox"></picture></p>
 
 <p><picture><source media="(prefers-color-scheme: light)" srcset="panels/h2-light.svg"><img src="panels/h2-dark.svg" width="100%" alt="Right now"></picture></p>
 
