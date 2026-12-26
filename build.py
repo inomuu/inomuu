@@ -6,17 +6,25 @@ USER = 'inomuu'; EGGY = 'https://inomuu.github.io/eggy-chess/'
 CARDS = [('I', 'The Bear', 'A snow valley and its boss', 'Roblox, Luau'), ('II', 'The Scales', 'Balancing 24 heroes', 'TypeScript'), ('III', 'The House', 'A home for AI characters', 'Next.js, AI')]
 POURS = [('Eggy Chess', 'Three in a row, where big eggs swallow small ones.', 'Next.js, TypeScript', EGGY),
          ('Etherblade', 'Anime fantasy roguelite. Every pair of heroes has a combo.', 'TypeScript', '')]
-STACK = [('figma', 'Figma'), ('chatgpt', 'ChatGPT'), ('blender', 'Blender'), ('claude', 'Claude'), ('robloxstudio', 'Roblox Studio'), ('unity', 'Unity')]
+STACK = [('figma', 'Figma'), ('chatgpt', 'ChatGPT'), ('claude', 'Claude'), ('robloxstudio', 'Roblox Studio')]
 LAST = ['Leaving already, darling?', 'One more round?']
 SAY = ["Welcome in. I'm Inomuu's bartender.", 'They study computer science and build', 'games, web apps and AI tools.']
 CUTS = [('Eggy Chess', ['Three in a row, where big', 'eggs swallow small ones.'], 'cut1', 'g1'), ('Etherblade', ['Anime fantasy roguelite.', 'Every pair of heroes', 'has a combo.'], 'cut2', 'g2')]
+ROUNDS = ['Round 1, 11 pm', 'Round 2, 1 am']
 HERE = Path(__file__).parent; ART, OUT = HERE/'art', HERE/'panels'; W = 846
 INK, WALL, PLUM, ROSE, BLUSH, BONE, ASH = '#0e090d', '#170d15', '#321528', '#ff4f7e', '#f3a6bb', '#f2e8e6', '#a8949f'
 WINE = '#6b2645'
+# One set of colours for each GitHub mode. PAGE is GitHub's own background, so the panels have no visible border.
+MODES = {'': dict(PAGE='#0d1117', SHADE='#0d1117', TEXT=BONE, SOFT='#e6d5da', MUTE=ASH, DEEP=ROSE, LINE=BONE, CARD=BONE, WAX=(BONE, '#d9c0c6'), OFF='#4a3a46', SQUARES=['#241520', '#6b2645', '#a8365f', '#ec4b7b', '#ffc0d1']),
+         '-light': dict(PAGE='#ffffff', SHADE=INK, TEXT='#2a1420', SOFT='#54333f', MUTE='#7d5f6b', DEEP='#cf1f56', LINE='#2a1420', CARD='#fbe3ea', WAX=('#f6cdd8', '#e3a5b6'), OFF='#dcc7ce', SQUARES=['#f3e7eb', '#f6b3c5', '#ff6d94', '#c42d62', '#5d1839'])}
+MODE = ''
+def use(mode): globals().update(MODES[mode], MODE=mode)
+use('')
 b64 = lambda p: base64.b64encode((ART/p).read_bytes()).decode()
 WID = json.loads((ART/'widths.json').read_text())
 def width(s, size, f='text'): return sum(WID[f].get(c, .5) for c in s)*size
-def T(x, y, s, size, fill=BONE, f='text', anchor='start', extra=''):
+def T(x, y, s, size, fill=None, f='text', anchor='start', extra=''):
+    fill = fill or TEXT
     return f'<text class="{f}" x="{x:g}" y="{y:g}" font-size="{size}" fill="{fill}" text-anchor="{anchor}"{extra}>{escape(s)}</text>'
 def img(n, x, y, w, h, extra=''): return f'<image x="{x}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="xMidYMid slice" href="data:image/webp;base64,{b64(n+".webp")}"{extra}/>'
 CSS = f'''@font-face{{font-family:bl;src:url(data:font/woff2;base64,{b64('black.woff2')})}}@font-face{{font-family:tx;src:url(data:font/woff2;base64,{b64('text.woff2')})}}
@@ -34,8 +42,8 @@ CSS = f'''@font-face{{font-family:bl;src:url(data:font/woff2;base64,{b64('black.
 @keyframes sweep{{0%,55%{{transform:translateX(-160px) skewX(-18deg)}}100%{{transform:translateX(420px) skewX(-18deg)}}}}.sweep{{animation:sweep 6s ease-in-out infinite}}
 @media (prefers-reduced-motion:reduce){{.fly,.sweep,.p-bub,.fall{{display:none}}*{{animation:none!important}}}}'''
 def save(name, h, body, title, css='', bg=True):
-    back = f'<rect width="{W}" height="{h}" fill="{INK}"/>' if bg else ''
-    (OUT/f'{name}.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {h}" width="{W}" height="{h}" role="img"><title>{escape(title)}</title><style>{CSS}{css}</style>{back}{body}</svg>', encoding='utf8', newline='\n')
+    back = f'<rect width="{W}" height="{h}" fill="{PAGE}"/>' if bg else ''
+    (OUT/f'{name}{MODE}.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {h}" width="{W}" height="{h}" role="img"><title>{escape(title)}</title><style>{CSS}{css}</style>{back}{body}</svg>', encoding='utf8', newline='\n')
 def part(n, x=0, y=0, k=1): return f'<g transform="translate({x:g} {y:g}) scale({k:g})">{(ART/"parts"/(n+".svg")).read_text(encoding="utf8").strip()}</g>'      # drawn by ChatGPT, parts carry p-* classes
 def bat(y, k, dur, delay): return f'<g class="fly" style="animation-duration:{dur}s;animation-delay:-{delay}s">{part("bat", 0, y, k)}</g>'
 def heart(x, y, k, fill): return f'<path transform="translate({x} {y}) scale({k})" d="M0 9C-13 0-9-9-4-8-1-8 0-4 0-4S1-8 4-8C9-9 13 0 0 9Z" fill="{fill}"/>'
@@ -45,9 +53,9 @@ def sparks(n, x0, x1, y, seed):
 def glow(x, y, rx, ry, strength, uid, delay=0):
     return (f'<radialGradient id="{uid}"><stop stop-color="{ROSE}" stop-opacity="{strength}"/><stop offset="1" stop-color="{ROSE}" stop-opacity="0"/></radialGradient>'
             f'<ellipse class="flick" style="animation-delay:-{delay}s" cx="{x}" cy="{y}" rx="{rx}" ry="{ry}" fill="url(#{uid})"/>')
-def cross(x, y, s, fill=ASH):       # inverted cross with flared ends, from the character's sleeves
-    return f'<path transform="translate({x} {y}) scale({s})" fill="{fill}" d="M-1.6-12h3.2l-.7 13h6.6l.1-1.2 2.4 2.6-2.4 2.6-.1-1.2H1l.6 5.4h-3.2L-1 3.8h-6.5l-.1 1.2L-10 2.4l2.4-2.6.1 1.2h6.6z"/>'
-def stitch(x, y, w): return f'<path d="M{x} {y}h{w}" stroke="{ASH}" stroke-width="1.4" opacity=".7"/>' + ''.join(f'<path d="M{x+i} {y-4}v8" stroke="{ASH}" stroke-width="1.4" opacity=".7"/>' for i in range(8, int(w)-4, 14))
+def cross(x, y, s):       # inverted cross with flared ends, from the character's sleeves
+    return f'<path transform="translate({x} {y}) scale({s})" fill="{MUTE}" d="M-1.6-12h3.2l-.7 13h6.6l.1-1.2 2.4 2.6-2.4 2.6-.1-1.2H1l.6 5.4h-3.2L-1 3.8h-6.5l-.1 1.2L-10 2.4l2.4-2.6.1 1.2h6.6z"/>'
+def stitch(x, y, w): return f'<path d="M{x} {y}h{w}" stroke="{MUTE}" stroke-width="1.4" opacity=".7"/>' + ''.join(f'<path d="M{x+i} {y-4}v8" stroke="{MUTE}" stroke-width="1.4" opacity=".7"/>' for i in range(8, int(w)-4, 14))
 
 def liquid(cx, top, bottom, half_top, half_bottom, level, colour, uid, waves=True):
     """Liquid in a glass; level 0 to 1."""
@@ -61,30 +69,31 @@ def wrap(b, h, name, title, css=''): save(name, h, b, title, css)
 
 def title():
     h = 476
-    b = f'<defs><linearGradient id="a"><stop stop-color="{INK}" stop-opacity=".96"/><stop offset=".34" stop-color="{INK}" stop-opacity=".72"/><stop offset=".62" stop-color="{INK}" stop-opacity="0"/></linearGradient><linearGradient id="c" x2="0" y2="1"><stop offset=".72" stop-color="{INK}" stop-opacity="0"/><stop offset="1" stop-color="{INK}"/></linearGradient><clipPath id="f"><path d="M0 0H846V436L0 476Z"/></clipPath></defs>'
+    b = f'<defs><linearGradient id="a"><stop stop-color="{SHADE}" stop-opacity="1"/><stop offset=".34" stop-color="{SHADE}" stop-opacity=".72"/><stop offset=".62" stop-color="{SHADE}" stop-opacity="0"/></linearGradient><linearGradient id="c" x2="0" y2="1"><stop offset=".72" stop-color="{SHADE}" stop-opacity="0"/><stop offset="1" stop-color="{SHADE}"/></linearGradient><clipPath id="f"><path d="M0 0H846V436L0 476Z"/></clipPath></defs>'
     b += f'<g clip-path="url(#f)">{img("title", 0, 0, W, 476)}<rect width="{W}" height="{h}" fill="url(#a)"/><rect width="{W}" height="{h}" fill="url(#c)"/>'
     r = random.Random(4)
     for i in range(14): b += f'<circle class="drop" style="animation-delay:-{r.random()*7:.1f}s;animation-duration:{r.uniform(5, 9):.1f}s" cx="{r.randint(20, 830)}" cy="490" r="{r.choice((2, 3.4, 5))}" fill="{r.choice((ROSE, "#c23bd6", BLUSH))}"/>'
     b += '</g>' + bat(60, .8, 15, 5) + f'<path class="edge" d="M0 474L846 434" stroke="{ROSE}" stroke-width="5"/>'
     x = 40
     for i, c in enumerate('Inomuu'):
-        b += f'<g class="hop" style="animation-delay:{i*.13:.2f}s">{T(x, 330, c, 168, BONE, "black", extra=" stroke=\"#0e090d\" stroke-width=\"10\" paint-order=\"stroke\"")}</g>'; x += width(c, 168, 'black')
-    b += T(46, 376, 'Computer science, games, late hours', 24, BLUSH)
-    save('title', h, b, 'Inomuu. Computer science, games, late hours.', '@keyframes drop{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translate(18px,-500px);opacity:0}}.drop{animation:drop 7s linear infinite}@keyframes hop{0%,16%,100%{transform:translateY(0)}8%{transform:translateY(-14px)}}.hop{animation:hop 5s ease-in-out infinite}')
+        b += f'<g class="hop" style="animation-delay:{i*.13:.2f}s">{T(x, 226, c, 168, BONE, "black", extra=" stroke=\"#0e090d\" stroke-width=\"10\" paint-order=\"stroke\"")}</g>'; x += width(c, 168, 'black')
+    b += T(46, 268, 'Computer science, games, late hours', 24, BLUSH)
+    box, css = say(); b += f'<g transform="translate(8 286) scale(.66)">{box}</g>'
+    save('title', h, b, 'Inomuu. Computer science, games, late hours. ' + ' '.join(SAY), css + '@keyframes drop{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translate(18px,-500px);opacity:0}}.drop{animation:drop 7s linear infinite}@keyframes hop{0%,16%,100%{transform:translateY(0)}8%{transform:translateY(-14px)}}.hop{animation:hop 5s ease-in-out infinite}')
 
 def say():
-    h = 286
+    """The bartender's speech box, drawn 846 wide; title() shrinks it onto the picture."""
     b = f'<defs><linearGradient id="p" x2="0" y2="1"><stop stop-color="#7d2348"/><stop offset="1" stop-color="{PLUM}"/></linearGradient><clipPath id="q"><path d="M20 26H262L236 262H20Z"/></clipPath></defs>'
     b += f'<path d="M20 26H262L236 262H20Z" fill="url(#p)"/><g clip-path="url(#q)">'
     for i in range(12): b += f'<path class="flick" style="animation-delay:-{i*.3:.1f}s" d="M{20+i*24} 20l-60 260" stroke="{ROSE}" stroke-width="5" opacity=".25"/>'
     b += f'{img("smile", 8, 22, 256, 256)}</g><path d="M20 26H262L236 262H20Z" fill="none" stroke="{BONE}" stroke-width="4" stroke-linejoin="round"/>'
     b += f'<path d="M272 74H824V262H251Z" fill="{WALL}" stroke="{BONE}" stroke-width="4" stroke-linejoin="round"/><path d="M296 44H480L474 88H291Z" fill="{ROSE}" stroke="{INK}" stroke-width="4"/>' + T(384, 76, 'Bartender', 32, INK, 'black', 'middle')
     for i, s in enumerate(SAY):
-        w = width(s, 25)+8
-        b += f'<clipPath id="l{i}"><rect class="type t{i}" x="296" y="{100+i*42}" width="{w:.0f}" height="40"/></clipPath><g clip-path="url(#l{i})">{T(298, 130+i*42, s, 25)}</g>'
+        w = width(s, 31)+8
+        b += f'<clipPath id="l{i}"><rect class="type t{i}" x="296" y="{98+i*48}" width="{w:.0f}" height="46"/></clipPath><g clip-path="url(#l{i})">{T(298, 132+i*48, s, 31, BONE)}</g>'
     b += f'<path class="nudge" d="M788 236h18l-9 12z" fill="{ROSE}"/>'
     ty = ''.join(f'@keyframes t{i}{{0%,{4+i*13}%{{transform:scaleX(0)}}{15+i*13}%,96%{{transform:scaleX(1)}}100%{{transform:scaleX(0)}}}}.t{i}{{animation:t{i} 14s linear -7s infinite}}' for i in range(3))
-    save('say', h, b, ' '.join(SAY), ty + '.type{transform-box:fill-box;transform-origin:0 50%}@keyframes nudge{50%{transform:translateY(5px)}}.nudge{animation:nudge .9s ease-in-out infinite}')
+    return b, (ty + '.type{transform-box:fill-box;transform-origin:0 50%}@keyframes nudge{50%{transform:translateY(5px)}}.nudge{animation:nudge .9s ease-in-out infinite}')
 
 def glasses(i, x, y):
     """Four shots; the one for this round drains."""
@@ -102,93 +111,115 @@ def cuts():
         left = i % 2 == 1
         shape = f'M0 0H532L438 {p}H0Z' if left else f'M408 0H846V{p}H314Z'; edge = f'M532 0L438 {p}' if left else f'M408 0L314 {p}'
         x0 = 0 if left else 314; tx = 556 if left else 24
-        b = f'<clipPath id="s"><path d="{shape}"/></clipPath><rect width="{W}" height="{p}" fill="{WALL}"/>'
+        b = f'<clipPath id="s"><path d="{shape}"/></clipPath><rect width="{W}" height="{p}" fill="{PAGE}"/>'
         r = random.Random(i)      # speed lines behind the words
         for k in range(9): b += f'<rect class="dash" style="animation-delay:-{r.random()*2:.2f}s;animation-duration:{r.uniform(1.2, 2.6):.1f}s" x="{-200 if left else W}" y="{r.choice((7, 12, 17, p-18, p-13, p-8))}" width="{r.randint(60, 200)}" height="{r.choice((1.5, 2.5))}" fill="{ROSE}" opacity=".3"/>'
         b += f'<g clip-path="url(#s)">{img(pic, x0, 0, 532, p+8)}</g>'
-        b += f'<path d="{edge}" stroke="{BONE}" stroke-width="7"/><path class="flick" d="{edge}" transform="translate({10 if left else -10} 0)" stroke="{ROSE}" stroke-width="3"/><path d="M0 {p}H{W}" stroke="{BONE}" stroke-width="4"/>' + (f'<path d="M0 2H{W}" stroke="{BONE}" stroke-width="4"/>' if i == 0 else '')
+        b += f'<path d="{edge}" stroke="{LINE}" stroke-width="7"/><path class="flick" d="{edge}" transform="translate({10 if left else -10} 0)" stroke="{ROSE}" stroke-width="3"/><path d="M0 {p}H{W}" stroke="{LINE}" stroke-width="4"/>' + (f'<path d="M0 2H{W}" stroke="{LINE}" stroke-width="4"/>' if i == 0 else '')
         off = 0 if left else 0
-        b += T(tx, 62, name, 50, BONE, 'black')
-        for k, s in enumerate(lines): b += T(tx+2, 98+k*27, s, 21, '#e6d5da')
+        b += T(tx, 62, name, 50, TEXT, 'black')
+        for k, s in enumerate(lines): b += T(tx+2, 98+k*27, s, 21, SOFT)
         ty = 204
         if link:
-            b += f'<g class="pulse"><path d="M24 172H138L128 212H24Z" fill="{ROSE}"/>' + T(78, 202, 'Play', 32, INK, 'black', 'middle') + '</g>' + T(150, 200, tool, 18, ASH)
+            b += f'<g class="pulse"><path d="M24 172H138L128 212H24Z" fill="{ROSE}"/>' + T(78, 202, 'Play', 32, INK, 'black', 'middle') + '</g>' + T(150, 200, tool, 18, MUTE)
         else:
-            b += T(tx+2, ty, 'Private', 28, ROSE, 'black') + T(tx+2+width('Private', 28, 'black')+14, ty-1, tool, 18, ASH)
-        if i == 0:      # the first round, tucked into the corner of the picture
-            b += T(826, 146, 'Round 1, 11 pm', 32, '#fff', 'black', 'end', extra=' stroke="#0e090d" stroke-width="8" stroke-linejoin="round" paint-order="stroke"') + '<g transform="translate(642 158) scale(1.06)">' + glasses(0, 0, 0) + '</g>'
+            b += T(tx+2, ty, 'Private', 28, DEEP, 'black') + T(tx+2+width('Private', 28, 'black')+14, ty-1, tool, 18, MUTE)
+        if i < 2:      # a round of shots, tucked into the outer corner of each picture
+            b += T(20 if left else 826, 146, ROUNDS[i], 32, '#fff', 'black', 'start' if left else 'end', extra=' stroke="#0e090d" stroke-width="8" stroke-linejoin="round" paint-order="stroke"') + '<g transform="translate(' + ('24' if left else '642') + ' 158) scale(1.06)">' + glasses(i, 0, 0) + '</g>'
         save(f'cut{i+1}', h, b, f'{name}. {" ".join(lines)} {tool}. {"Play" if link else "Private"}.', '@keyframes drain{0%,20%{transform:none}45%,92%{transform:scaleY(0)}100%{transform:none}}.drain{animation:drain 6.857s ease-in infinite;transform-box:fill-box;transform-origin:50% 100%}' + f'@keyframes dash{{to{{transform:translateX({1300 if left else -1300}px)}}}}.dash{{animation:dash 2s linear infinite}}@keyframes pulse{{50%{{transform:scale(1.06)}}}}.pulse{{animation:pulse 1.3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}}')
 
 def orders():
     h = 396; b = f'<ellipse cx="176" cy="318" rx="110" ry="14" fill="{ROSE}" opacity=".25" class="shadow"/>'
-    b += '<path id="rg" d="M176 62A134 134 0 1 1 175.9 62" fill="none"/><g class="spin"><text class="black" font-size="50" fill="#fff" textLength="815" lengthAdjust="spacing"><textPath href="#rg">Orders up! One more round!</textPath></text></g>'
+    b += f'<path id="rg" d="M176 62A134 134 0 1 1 175.9 62" fill="none"/><g class="spin"><text class="black" font-size="50" fill="{TEXT}" textLength="815" lengthAdjust="spacing"><textPath href="#rg">Orders up! One more round!</textPath></text></g>'
     b += f'<g class="dance">{img("chibi", 48, 72, 256, 245)}</g>'
     for i in range(6): b += f'<g class="float" style="animation-delay:-{i*.8:.1f}s">{heart(50+i*52, 120, (.8, 1.2, 1)[i%3], (ROSE, BLUSH)[i%2])}</g>'
-    b += T(366, 56, 'Orders tonight', 50, BONE, 'black')
+    b += T(366, 56, 'Orders tonight', 50, TEXT, 'black')
     for i, (n, name, line, tool) in enumerate(CARDS):
         y = 82+i*102; k = ('bear', 'scales', 'house')[i]
         zig = ''.join(f'l-5 {90/12:.2f}l5 {90/12:.2f}' for _ in range(6))
-        b += f'<g class="slip" style="animation-delay:-{i*.9}s;transform-origin:590px {y}px"><path d="M366 {y}H820{zig}H366Z" fill="{BONE}"/><path d="M462 {y+10}v70" stroke="{WINE}" stroke-width="2" stroke-dasharray="5 5"/><circle cx="590" cy="{y+2}" r="6" fill="{ROSE}" stroke="{INK}" stroke-width="2"/>'
+        b += f'<g class="slip" style="animation-delay:-{i*.9}s;transform-origin:590px {y}px"><path d="M366 {y}H820{zig}H366Z" fill="{CARD}"/><path d="M462 {y+10}v70" stroke="{WINE}" stroke-width="2" stroke-dasharray="5 5"/><circle cx="590" cy="{y+2}" r="6" fill="{ROSE}" stroke="{INK}" stroke-width="2"/>'
         b += f'<clipPath id="o{i}"><rect x="374" y="{y+8}" width="78" height="74" rx="4"/></clipPath><g clip-path="url(#o{i})"><rect x="374" y="{y+8}" width="78" height="74" fill="{PLUM}"/>{part(k, 374, y+4, .368)}</g>'
         b += T(478, y+40, name, 36, INK, 'black') + T(478, y+70, line, 21, WINE) + T(804, y+38, tool, 17, WINE, anchor='end') + '</g>'
     save('orders', h, b, 'In progress: ' + '; '.join(f'{c[1]}: {c[2]}' for c in CARDS), '@keyframes spin{to{transform:rotate(360deg)}}.spin{animation:spin 24s linear infinite;transform-origin:176px 196px}@keyframes dance{0%,100%{transform:translateY(0) rotate(-3deg) scale(1.02,.97)}25%{transform:translateY(-16px) rotate(0) scale(.98,1.03)}50%{transform:translateY(0) rotate(3deg) scale(1.02,.97)}75%{transform:translateY(-16px) rotate(0) scale(.98,1.03)}}.dance{animation:dance 1.3s ease-in-out infinite;transform-origin:176px 316px}@keyframes shadow{0%,50%,100%{transform:scaleX(1)}25%,75%{transform:scaleX(.8)}}.shadow{animation:shadow 1.3s ease-in-out infinite;transform-origin:176px 318px}@keyframes slip{0%,100%{transform:rotate(-.9deg)}50%{transform:rotate(.9deg)}}.slip{animation:slip 3.6s ease-in-out infinite}@keyframes float{0%{transform:translateY(20px);opacity:0}25%{opacity:1}100%{transform:translateY(-100px);opacity:0}}.float{animation:float 4.8s linear infinite}.p-beam{animation:none}')
 
 def level(total, active):
     lv = int(total**.5); nxt = (lv+1)**2; h = 486
-    b = f'<defs><linearGradient id="a"><stop offset=".22" stop-color="{INK}"/><stop offset=".48" stop-color="{INK}" stop-opacity="0"/></linearGradient><linearGradient id="c" x2="0" y2="1"><stop offset=".7" stop-color="{INK}" stop-opacity="0"/><stop offset="1" stop-color="{INK}"/></linearGradient></defs>'
-    b += img('chain', 176, 0, 670, 422) + f'<rect width="{W}" height="424" fill="url(#a)"/><rect width="{W}" height="424" fill="url(#c)"/>' + sparks(30, 180, 830, 420, 9) + sparks(20, 180, 830, 260, 12)
+    b = f'<defs><linearGradient id="a"><stop stop-color="{SHADE}"/><stop offset=".18" stop-color="{SHADE}" stop-opacity=".8"/><stop offset=".46" stop-color="{SHADE}" stop-opacity="0"/></linearGradient><linearGradient id="c" x2="0" y2="1"><stop offset=".7" stop-color="{SHADE}" stop-opacity="0"/><stop offset="1" stop-color="{SHADE}"/></linearGradient></defs>'
+    b += img('sky', 0, 0, W, 424) + f'<rect width="{W}" height="424" fill="url(#a)"/>' + img('chain', 210, 0, 636, 423) + f'<rect width="{W}" height="424" fill="url(#c)"/>' + sparks(30, 180, 830, 420, 9) + sparks(20, 180, 830, 260, 12)
     b += T(24, 92, f'Level {lv}', 82, BONE, 'black')
     for i, s in enumerate((f'{total:,} contributions', 'in the last year', f'{active} nights with', 'the lights on')): b += T(26, 140+i*28+(12 if i > 1 else 0), s, 23, BONE if i % 2 == 0 else '#d9c6cd')
     n = 20; lit = int(n*total/nxt); step = (W-60)/n
     for i in range(n):      # the experience bar is a chain
-        x = 30+i*step; on = i < lit; c = ROSE if on else '#4a3a46'
-        s = f'<rect x="{x:.1f}" y="{420 if i%2==0 else 427}" width="{step+9:.1f}" height="{28 if i%2==0 else 14}" rx="{12 if i%2==0 else 7}" fill="none" stroke="{INK}" stroke-width="13"/><rect x="{x:.1f}" y="{420 if i%2==0 else 427}" width="{step+9:.1f}" height="{28 if i%2==0 else 14}" rx="{12 if i%2==0 else 7}" fill="none" stroke="{c}" stroke-width="7"/>'
+        x = 30+i*step; on = i < lit; c = ROSE if on else OFF
+        s = f'<rect x="{x:.1f}" y="{420 if i%2==0 else 427}" width="{step+9:.1f}" height="{28 if i%2==0 else 14}" rx="{12 if i%2==0 else 7}" fill="none" stroke="{PAGE}" stroke-width="13"/><rect x="{x:.1f}" y="{420 if i%2==0 else 427}" width="{step+9:.1f}" height="{28 if i%2==0 else 14}" rx="{12 if i%2==0 else 7}" fill="none" stroke="{c}" stroke-width="7"/>'
         b += f'<g class="{"link" if on else ""}" style="animation-delay:{i*.11:.2f}s">{s}</g>'
-    b += T(26, 402, f'{nxt-total} more to break into level {lv+1}', 23, BLUSH) + T(822, 476, f'{total} of {nxt}', 19, ASH, anchor='end')
+    b += T(26, 402, f'{nxt-total} more to break into level {lv+1}', 23, BLUSH) + T(822, 476, f'{total} of {nxt}', 19, MUTE, anchor='end')
     save('level', h, b, f'Level {lv}. {total} contributions in the last year, {active} active days, {nxt-total} more to level {lv+1}.', '@keyframes link{0%,18%,100%{filter:none;transform:none}8%{filter:brightness(1.5);transform:translateY(-4px)}}.link{animation:link 3.6s ease-in-out infinite}')
 
 def log(days, total):
     first = datetime.date.fromisoformat(min(days)); first -= datetime.timedelta((first.weekday()+1) % 7)
     cols = 1+(datetime.date.fromisoformat(max(days))-first).days//7; p = 798/cols; q = p-3
-    shade = ['#241520', '#6b2645', '#a8365f', '#ec4b7b', '#ffc0d1']; b = ''; months = {}
+    shade = SQUARES; b = ''; months = {}
     for d, v in days.items():
         D = datetime.date.fromisoformat(d); k = (D-first).days; c, r = k//7, k % 7
         if D.day <= 7 and r == 0: months[c] = D.strftime('%b')
         b += f'<rect x="{24+c*p:.1f}" y="{30+r*p:.1f}" width="{q:.1f}" height="{q:.1f}" rx="2" fill="{shade[v]}"' + (f' class="glow" style="animation-delay:{c*.05:.2f}s"/>' if v else '/>')
-    for c, m in months.items(): b += T(24+c*p, 18, m, 16, ASH)
+    for c, m in months.items(): b += T(24+c*p, 18, m, 16, MUTE)
     y = 30+7*p+84
     r = random.Random(5)
     for i, x in enumerate((60, 92, 118, 420, 446, 742, 774, 800)):   # candles on the bar
-        t = r.choice((22, 34, 46)); b += f'<rect x="{x-8}" y="{y-t:.0f}" width="16" height="{t}" fill="#d9c0c6"/><path d="M{x-8} {y-t:.0f}h16v9q-3 6-5 0-2 10-5 2-3 5-6-2z" fill="{BONE}"/>' + glow(x, round(y-t-14), 30, 30, .45, f'c{i}', i*.37) + f'<path class="flick" style="animation-delay:-{i*.37}s" d="M{x} {y-t-26:.0f}q9 13 0 24-9-11 0-24z" fill="{ROSE}"/><path d="M{x} {y-t-14:.0f}q4 6 0 11-4-5 0-11z" fill="#ffe3ea"/>'
-    b += T(268, y-18, f'{total:,} drinks poured', 24, BONE, 'black', 'middle') + T(594, y-18, 'and nobody is counting', 24, ASH, 'black', 'middle')
+        t = r.choice((22, 34, 46)); b += f'<rect x="{x-8}" y="{y-t:.0f}" width="16" height="{t}" fill="{WAX[1]}"/><path d="M{x-8} {y-t:.0f}h16v9q-3 6-5 0-2 10-5 2-3 5-6-2z" fill="{WAX[0]}"/>' + glow(x, round(y-t-14), 30, 30, .45, f'c{i}', i*.37) + f'<path class="flick" style="animation-delay:-{i*.37}s" d="M{x} {y-t-26:.0f}q9 13 0 24-9-11 0-24z" fill="{ROSE}"/><path d="M{x} {y-t-14:.0f}q4 6 0 11-4-5 0-11z" fill="#ffe3ea"/>'
+    b += T(268, y-18, f'{total:,} drinks poured', 24, TEXT, 'black', 'middle') + T(594, y-18, 'and nobody is counting', 24, MUTE, 'black', 'middle')
     b += f'<rect x="16" y="{y:.0f}" width="814" height="10" fill="#3b2433"/><rect x="16" y="{y:.0f}" width="814" height="2.5" fill="{ASH}" opacity=".6"/>'
-    b = T(24, 50, 'Night log', 46, BONE, 'black') + stitch(180, 40, 600) + cross(820, 40, 1.1) + f'<g transform="translate(0 72)">{b}</g>'
+    b = T(24, 50, 'Night log', 46, TEXT, 'black') + stitch(180, 40, 600) + cross(820, 40, 1.1) + f'<g transform="translate(0 72)">{b}</g>'
     save('log', round(y+96), b, f'{total} contributions in the last year', '@keyframes glow{0%,12%,100%{filter:none}5%{filter:brightness(1.9)}}.glow{animation:glow 6s linear infinite}')
 
-FADES = f'<linearGradient id="ft" x2="0" y2="1"><stop stop-color="{INK}"/><stop offset="1" stop-color="{INK}" stop-opacity="0"/></linearGradient><linearGradient id="fb" x2="0" y2="1"><stop stop-color="{INK}" stop-opacity="0"/><stop offset="1" stop-color="{INK}"/></linearGradient>'
+def fades(): return f'<linearGradient id="ft" x2="0" y2="1"><stop stop-color="{SHADE}"/><stop offset="1" stop-color="{SHADE}" stop-opacity="0"/></linearGradient><linearGradient id="fb" x2="0" y2="1"><stop stop-color="{SHADE}" stop-opacity="0"/><stop offset="1" stop-color="{SHADE}"/></linearGradient>'
+
+# a shot glass drawn after the game's, 68 wide and 99 tall, standing on 0,0
+SHOT = f'''<g transform="scale(.25) translate(-209 -958)"><path d="M72 590Q74 563 209 563T346 590L304 928Q296 960 209 960T114 928Z" fill="#fff1f7" stroke="{INK}" stroke-width="13" paint-order="stroke"/>
+<ellipse cx="209" cy="589" rx="126" ry="17" fill="#f1cfe3" stroke="#ee8fb0" stroke-width="4"/><path d="M150 578q40-9 90-5l-14 26q-50 2-82-6z" fill="#fff" opacity=".75"/>
+<g class="p-liq"><path d="M97 662Q210 648 325 656L291 838Q282 872 213 876T139 846Z" fill="#fff6fb"/><path d="M97 662Q210 648 325 656L302 778q-14 14-26 4t-26 4-26-2-24 10-30 0-26 2-22-8z" fill="#efb4de"/><path d="M97 662Q210 648 325 656L313 718q-40 14-84 4t-66 2-54 0z" fill="#f2609d"/><path d="M118 672q30 4 62 18M278 706q14 2 22-10" stroke="#ffd3e4" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M97 662L139 846Q146 874 213 876T291 838L325 656" fill="none" stroke="#de5580" stroke-width="7"/></g>
+<path d="M126 878Q209 906 292 878L290 922Q209 946 134 920Z" fill="#f8cfe2"/><path d="M146 900q20 26 44 10t40 4 44-14" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M90 612L126 900" stroke="#fff" stroke-width="9" stroke-linecap="round"/></g>'''
+
+def mat(x0, x1, y0, X0, X1, y1):
+    """The embroidered cloth, seen from the front: narrow at the back, wide at the front."""
+    def at(u, v): f = v; return x0+(X0-x0)*f+u*((x1-x0)+((X1-X0)-(x1-x0))*f), y0+(y1-y0)*v
+    P = lambda pts: 'M'+'L'.join('%.1f %.1f' % at(*p) for p in pts)
+    b = f'<path d="{P([(0,0),(1,0),(1,1),(0,1)])}Z" fill="#150e1f" stroke="#07040a" stroke-width="5" stroke-linejoin="round"/>'
+    b += f'<path d="{P([(.03,.08),(.97,.08),(.97,.93),(.03,.93)])}Z" fill="none" stroke="#a99bb5" stroke-width="2.2" stroke-dasharray="74 7 16 7 40 9" opacity=".7"/><path d="{P([(.045,.14),(.955,.14),(.957,.88),(.043,.88)])}Z" fill="none" stroke="#a99bb5" stroke-width="1" stroke-dasharray="30 22" opacity=".5"/>'
+    for sx, sy in ((0, 0), (1, 0)):      # curls in the back corners; the names stand at the front
+        c = [[(.035,.34),(.075,.30),(.085,.12),(.055,.14),(.04,.2),(.062,.24)], [(.09,.1),(.12,.24),(.15,.2),(.17,.1)], [(.035,.4),(.06,.46),(.055,.56),(.034,.6)]]
+        for q in c:
+            q = [at(1-u if sx else u, 1-v if sy else v) for u, v in q]; d = 'M%.1f %.1f' % q[0]
+            for k in range(1, len(q)-1): d += 'Q%.1f %.1f %.1f %.1f' % (*q[k], *(q[k+1] if k == len(q)-2 else ((q[k][0]+q[k+1][0])/2, (q[k][1]+q[k+1][1])/2)))
+            b += f'<path d="{d}" fill="none" stroke="#c4b6cd" stroke-width="2.6" stroke-linecap="round" opacity=".75"/>'
+    return b
 
 def ending():
-    h = 800; k = .8; ox = -181     # the bar picture, close enough that she leans over the counter
-    b = FADES + f'{img("bar", ox, 0, 1178, 589)}' + f'<rect width="{W}" height="90" fill="url(#ft)"/><rect y="440" width="{W}" height="150" fill="url(#fb)"/><rect y="589" width="{W}" height="211" fill="{INK}"/>'
+    h = 802; ox = -181     # the bar picture, close enough that she leans over the table
+    b = fades() + img("bar", ox, 0, 1178, 589) + f'<rect width="{W}" height="90" fill="url(#ft)"/>'
+    b += f'<linearGradient id="tb" x2="0" y2="1"><stop stop-color="#1d1114" stop-opacity="0"/><stop offset=".45" stop-color="#1d1114"/><stop offset="1" stop-color="{SHADE}"/></linearGradient><rect y="589" width="{W}" height="135" fill="{SHADE}"/><rect y="500" width="{W}" height="224" fill="url(#tb)"/>'
     b += ''.join(f'<g class="drift" style="animation-delay:-{i*.9:.1f}s">{heart(676+(i*29)%90, 130, (.9, 1.3, 1)[i%3], (ROSE, BLUSH)[i%2])}</g>' for i in range(7))
-    b += f'<linearGradient id="ct" x2="0" y2="1"><stop stop-color="#5a2440"/><stop offset="1" stop-color="{WALL}"/></linearGradient><rect y="640" width="{W}" height="76" fill="url(#ct)"/><rect y="640" width="{W}" height="3" fill="{BLUSH}" opacity=".7"/>'
-    b += bat(420, .6, 13, 5)
+    b += mat(130, 700, 466, 6, 840, 688) + bat(400, .6, 13, 5)
     for i, (n, name) in enumerate(STACK):
-        cx = 88+i*134; icon = base64.b64encode((ART/f'icons/{n}.svg').read_bytes()).decode()
-        b += f'<ellipse cx="{cx}" cy="664" rx="54" ry="9" fill="#000" opacity=".4"/><g transform="translate({cx-60} 474)"><g class="clink" style="animation-delay:{i*.857:.2f}s"><g class="halo">{part(f"b{i+1}")}</g><image x="43" y="123" width="34" height="34" href="data:image/svg+xml;base64,{icon}"/></g></g>' + T(cx, 698, name, 21, BONE, anchor='middle')
-    for i, s in enumerate(LAST): b += T(W/2, 768, s, 46, '#fff', 'black', 'middle').replace('class="black"', f'class="black say s{i}" style="animation-delay:-{i*4}s"')
-    save('ending', h, b, ' '.join(LAST) + ' Tools: ' + ', '.join(n for _, n in STACK), '.halo{filter:drop-shadow(0 0 2px #f3a6bb)}@keyframes say{0%{opacity:0}4%,46%{opacity:1}50%,100%{opacity:0}}.say{animation:say 8s linear infinite both}@keyframes drift{0%{transform:translate(0,10px);opacity:0}15%{opacity:1}100%{transform:translate(-6px,-115px);opacity:0}}.drift{opacity:0;animation:drift 6.3s linear infinite}@keyframes clink{0%,14%,100%{transform:rotate(0)}2%{transform:rotate(-4deg)}5%{transform:rotate(3.4deg)}8%{transform:rotate(-2deg)}11%{transform:rotate(1deg)}}.clink{animation:clink 5.143s ease-in-out infinite;transform-origin:60px 190px}@media (prefers-reduced-motion:reduce){.s1{display:none}}')
+        cx = 423+(i-(len(STACK)-1)/2)*168; icon = base64.b64encode((ART/f'icons/{n}.svg').read_bytes()).decode()
+        b += f'<ellipse cx="{cx:.1f}" cy="606" rx="42" ry="8" fill="#ff7fb0" opacity=".22"/><g transform="translate({cx:.1f} 608)"><g class="clink" style="animation-delay:{i*.857:.2f}s">{SHOT}</g></g>'
+        b += f'<g class="hover" style="animation-delay:-{i*.5:.1f}s"><rect x="{cx-23:.1f}" y="448" width="46" height="46" rx="9" fill="#fffbe9" stroke="{INK}" stroke-width="4"/><image x="{cx-16:.1f}" y="455" width="32" height="32" href="data:image/svg+xml;base64,{icon}"/></g>' + T(round(cx, 1), 637, name, 20, BONE, anchor='middle')
+    for i, s in enumerate(LAST): b += T(W/2, 772, s, 46, TEXT, 'black', 'middle').replace('class="black"', f'class="black say s{i}" style="animation-delay:-{i*4}s"')
+    save('ending', h, b, ' '.join(LAST) + ' Tools: ' + ', '.join(n for _, n in STACK), '@keyframes hover{50%{transform:translateY(-5px)}}.hover{animation:hover 3s ease-in-out infinite}@keyframes say{0%{opacity:0}4%,46%{opacity:1}50%,100%{opacity:0}}.say{animation:say 8s linear infinite both}@keyframes drift{0%{transform:translate(0,10px);opacity:0}15%{opacity:1}100%{transform:translate(-6px,-115px);opacity:0}}.drift{opacity:0;animation:drift 6.3s linear infinite}@keyframes clink{0%,14%,100%{transform:rotate(0)}2%{transform:rotate(-4deg)}5%{transform:rotate(3.4deg)}8%{transform:rotate(-2deg)}11%{transform:rotate(1deg)}}.clink{animation:clink 5.143s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.s1{display:none}}')
 
 def main():
     q = urllib.request.Request(f'https://github.com/users/{USER}/contributions', headers={'User-Agent': 'profile-page'}); page = urllib.request.urlopen(q, timeout=30).read().decode()
     days = {re.search(r'data-date="([^"]+)"', t)[1]: int(re.search(r'data-level="(\d)"', t)[1]) for t in re.findall(r'<td[^>]*data-date[^>]*>', page)}
     total = int(re.search(r'([\d,]+)\s+contributions?\s+in the last year', page)[1].replace(',', '')); active = sum(v > 0 for v in days.values())
     OUT.mkdir(exist_ok=True); [f.unlink() for f in OUT.glob('*.svg')]
-    title(); say(); cuts(); orders(); level(total, active); log(days, total); ending()
-    P = lambda n, alt: f'<img src="panels/{n}.svg" width="100%" align="top" alt="{escape(alt)}">'
+    for mode in MODES: use(mode); title(); cuts(); orders(); level(total, active); log(days, total); ending()
+    use('')
+    P = lambda n, alt: f'<picture><source media="(prefers-color-scheme: light)" srcset="panels/{n}-light.svg"><img src="panels/{n}.svg" width="100%" align="top" alt="{escape(alt)}"></picture>'
     rows = [(f'<a href="{x[3]}">' + P(f'cut{i}', f'{x[0]}: {x[1]}') + '</a>') if x[3] else P(f'cut{i}', f'{x[0]}: {x[1]} Private.') for i, x in enumerate(POURS, 1)]
     rest = [P('orders', 'In progress: ' + '; '.join(f'{c[1]}: {c[2]}' for c in CARDS)), P('level', f'{total} contributions in the last year'), P('log', f'{active} active days'), P('ending', 'Tools: ' + ', '.join(n for _, n in STACK))]
     credit = '\n<sub>Femme Soule is from <a href="https://store.steampowered.com/app/4150720/">Drunken Goddess Reflux</a>, © Alliance Arts Inc. Chibi by @Fgd_428.</sub>\n'
-    (HERE/'README.md').write_text('<p>' + ''.join([P('title', 'Inomuu. Computer science, games, late hours.'), P('say', ' '.join(SAY)), *rows, *rest]) + '</p>\n' + credit, encoding='utf8', newline='\n')
+    (HERE/'README.md').write_text('<p>' + ''.join([P('title', 'Inomuu. Computer science, games, late hours. ' + ' '.join(SAY)), *rows, *rest]) + '</p>\n' + credit, encoding='utf8', newline='\n')
     print(total, active, sum(f.stat().st_size for f in OUT.iterdir())//1024, 'KB')
 main()
