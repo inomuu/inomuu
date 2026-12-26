@@ -15,8 +15,8 @@ HERE = Path(__file__).parent; ART, OUT = HERE/'art', HERE/'panels'; W = 846
 INK, WALL, PLUM, ROSE, BLUSH, BONE, ASH = '#0e090d', '#170d15', '#321528', '#ff4f7e', '#f3a6bb', '#f2e8e6', '#a8949f'
 WINE = '#6b2645'
 # One set of colours for each GitHub mode. PAGE is GitHub's own background, so the panels have no visible border.
-MODES = {'': dict(PAGE='#0d1117', SHADE='#0d1117', TEXT=BONE, SOFT='#e6d5da', MUTE=ASH, DEEP=ROSE, LINE=BONE, CARD=BONE, WAX=(BONE, '#d9c0c6'), OFF='#4a3a46', SQUARES=['#241520', '#6b2645', '#a8365f', '#ec4b7b', '#ffc0d1']),
-         '-light': dict(PAGE='#ffffff', SHADE=INK, TEXT='#2a1420', SOFT='#54333f', MUTE='#7d5f6b', DEEP='#cf1f56', LINE='#2a1420', CARD='#fbe3ea', WAX=('#f6cdd8', '#e3a5b6'), OFF='#dcc7ce', SQUARES=['#f3e7eb', '#f6b3c5', '#ff6d94', '#c42d62', '#5d1839'])}
+MODES = {'': dict(PAGE='#0d1117', SHADE='#0d1117', TEXT=BONE, SOFT='#e6d5da', MUTE=ASH, DEEP=ROSE, LINE=BONE, CARD=BONE, WAX=(BONE, '#d9c0c6'), OFF='#4a3a46', MAT=('#150e1f', '#07040a', '#a99bb5', '#c4b6cd'), SQUARES=['#241520', '#6b2645', '#a8365f', '#ec4b7b', '#ffc0d1']),
+         '-light': dict(PAGE='#ffffff', SHADE=INK, TEXT='#2a1420', SOFT='#54333f', MUTE='#7d5f6b', DEEP='#cf1f56', LINE='#2a1420', CARD='#fbe3ea', WAX=('#f6cdd8', '#e3a5b6'), OFF='#dcc7ce', MAT=('#fffafc', '#2a1420', '#d98aa8', '#cf6f93'), SQUARES=['#f3e7eb', '#f6b3c5', '#ff6d94', '#c42d62', '#5d1839'])}
 MODE = ''
 def use(mode): globals().update(MODES[mode], MODE=mode)
 use('')
@@ -69,17 +69,13 @@ def wrap(b, h, name, title, css=''): save(name, h, b, title, css)
 
 def title():
     h = 476
-    b = f'<defs><linearGradient id="a"><stop stop-color="{SHADE}" stop-opacity="1"/><stop offset=".34" stop-color="{SHADE}" stop-opacity=".72"/><stop offset=".62" stop-color="{SHADE}" stop-opacity="0"/></linearGradient><linearGradient id="c" x2="0" y2="1"><stop offset=".72" stop-color="{SHADE}" stop-opacity="0"/><stop offset="1" stop-color="{SHADE}"/></linearGradient><clipPath id="f"><path d="M0 0H846V436L0 476Z"/></clipPath></defs>'
-    b += f'<g clip-path="url(#f)">{img("title", 0, 0, W, 476)}<rect width="{W}" height="{h}" fill="url(#a)"/><rect width="{W}" height="{h}" fill="url(#c)"/>'
+    b = f'<defs><linearGradient id="a"><stop stop-color="{PAGE}"/><stop offset=".05" stop-color="{PAGE}" stop-opacity="0"/></linearGradient><clipPath id="f"><path d="M0 0H846V476H0Z"/></clipPath></defs>'
+    b += f'<g clip-path="url(#f)">{img("fall"+MODE, 0, 0, W, 476)}{img("title", 0, 0, W, 476)}<rect width="{W}" height="{h}" fill="url(#a)"/>'
     r = random.Random(4)
     for i in range(14): b += f'<circle class="drop" style="animation-delay:-{r.random()*7:.1f}s;animation-duration:{r.uniform(5, 9):.1f}s" cx="{r.randint(20, 830)}" cy="490" r="{r.choice((2, 3.4, 5))}" fill="{r.choice((ROSE, "#c23bd6", BLUSH))}"/>'
-    b += '</g>' + bat(60, .8, 15, 5) + f'<path class="edge" d="M0 474L846 434" stroke="{ROSE}" stroke-width="5"/>'
-    x = 40
-    for i, c in enumerate('Inomuu'):
-        b += f'<g class="hop" style="animation-delay:{i*.13:.2f}s">{T(x, 226, c, 168, BONE, "black", extra=" stroke=\"#0e090d\" stroke-width=\"10\" paint-order=\"stroke\"")}</g>'; x += width(c, 168, 'black')
-    b += T(46, 268, 'Computer science, games, late hours', 24, BLUSH)
+    b += '</g>' + bat(60, .8, 15, 5)
     box, css = say(); b += f'<g transform="translate(8 286) scale(.66)">{box}</g>'
-    save('title', h, b, 'Inomuu. Computer science, games, late hours. ' + ' '.join(SAY), css + '@keyframes drop{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translate(18px,-500px);opacity:0}}.drop{animation:drop 7s linear infinite}@keyframes hop{0%,16%,100%{transform:translateY(0)}8%{transform:translateY(-14px)}}.hop{animation:hop 5s ease-in-out infinite}')
+    save('title', h, b, 'Inomuu. Computer science, games, late hours. ' + ' '.join(SAY), css + '@keyframes drop{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translate(18px,-500px);opacity:0}}.drop{animation:drop 7s linear infinite}')
 
 def say():
     """The bartender's speech box, drawn 846 wide; title() shrinks it onto the picture."""
@@ -144,16 +140,16 @@ def orders():
 
 def level(total, active):
     lv = int(total**.5); nxt = (lv+1)**2; h = 486
-    b = f'<defs><linearGradient id="a"><stop stop-color="{SHADE}"/><stop offset=".18" stop-color="{SHADE}" stop-opacity=".8"/><stop offset=".46" stop-color="{SHADE}" stop-opacity="0"/></linearGradient><linearGradient id="c" x2="0" y2="1"><stop offset=".7" stop-color="{SHADE}" stop-opacity="0"/><stop offset="1" stop-color="{SHADE}"/></linearGradient></defs>'
-    b += img('sky', 0, 0, W, 424) + f'<rect width="{W}" height="424" fill="url(#a)"/>' + img('chain', 210, 0, 636, 423) + f'<rect width="{W}" height="424" fill="url(#c)"/>' + sparks(30, 180, 830, 420, 9) + sparks(20, 180, 830, 260, 12)
-    b += T(24, 92, f'Level {lv}', 82, BONE, 'black')
-    for i, s in enumerate((f'{total:,} contributions', 'in the last year', f'{active} nights with', 'the lights on')): b += T(26, 140+i*28+(12 if i > 1 else 0), s, 23, BONE if i % 2 == 0 else '#d9c6cd')
+    b = f'<defs><linearGradient id="a"><stop stop-color="{PAGE}"/><stop offset=".07" stop-color="{PAGE}" stop-opacity=".45"/><stop offset=".22" stop-color="{PAGE}" stop-opacity="0"/></linearGradient><linearGradient id="c" x2="0" y2="1"><stop offset=".86" stop-color="{PAGE}" stop-opacity="0"/><stop offset="1" stop-color="{PAGE}"/></linearGradient></defs>'
+    b += img('sky'+MODE, 0, 0, W, 424) + f'<rect width="{W}" height="424" fill="url(#a)"/>' + img('chain', 150, 0, 636, 423) + f'<rect width="{W}" height="424" fill="url(#c)"/>' + sparks(30, 180, 830, 420, 9) + sparks(20, 180, 830, 260, 12)
+    b += T(24, 92, f'Level {lv}', 82, TEXT, 'black')
+    for i, s in enumerate((f'{total:,} contributions', 'in the last year', f'{active} nights with', 'the lights on')): b += T(26, 140+i*28+(12 if i > 1 else 0), s, 23, TEXT if i % 2 == 0 else SOFT)
     n = 20; lit = int(n*total/nxt); step = (W-60)/n
     for i in range(n):      # the experience bar is a chain
         x = 30+i*step; on = i < lit; c = ROSE if on else OFF
         s = f'<rect x="{x:.1f}" y="{420 if i%2==0 else 427}" width="{step+9:.1f}" height="{28 if i%2==0 else 14}" rx="{12 if i%2==0 else 7}" fill="none" stroke="{PAGE}" stroke-width="13"/><rect x="{x:.1f}" y="{420 if i%2==0 else 427}" width="{step+9:.1f}" height="{28 if i%2==0 else 14}" rx="{12 if i%2==0 else 7}" fill="none" stroke="{c}" stroke-width="7"/>'
         b += f'<g class="{"link" if on else ""}" style="animation-delay:{i*.11:.2f}s">{s}</g>'
-    b += T(26, 402, f'{nxt-total} more to break into level {lv+1}', 23, BLUSH) + T(822, 476, f'{total} of {nxt}', 19, MUTE, anchor='end')
+    b += T(26, 402, f'{nxt-total} more to break into level {lv+1}', 23, '#fff' if not MODE else TEXT, extra=f' stroke="{PAGE}" stroke-width="6" stroke-linejoin="round" paint-order="stroke"') + T(822, 476, f'{total} of {nxt}', 19, MUTE, anchor='end')
     save('level', h, b, f'Level {lv}. {total} contributions in the last year, {active} active days, {nxt-total} more to level {lv+1}.', '@keyframes link{0%,18%,100%{filter:none;transform:none}8%{filter:brightness(1.5);transform:translateY(-4px)}}.link{animation:link 3.6s ease-in-out infinite}')
 
 def log(days, total):
@@ -174,8 +170,6 @@ def log(days, total):
     b = T(24, 50, 'Night log', 46, TEXT, 'black') + stitch(180, 40, 600) + cross(820, 40, 1.1) + f'<g transform="translate(0 72)">{b}</g>'
     save('log', round(y+96), b, f'{total} contributions in the last year', '@keyframes glow{0%,12%,100%{filter:none}5%{filter:brightness(1.9)}}.glow{animation:glow 6s linear infinite}')
 
-def fades(): return f'<linearGradient id="ft" x2="0" y2="1"><stop stop-color="{SHADE}"/><stop offset="1" stop-color="{SHADE}" stop-opacity="0"/></linearGradient><linearGradient id="fb" x2="0" y2="1"><stop stop-color="{SHADE}" stop-opacity="0"/><stop offset="1" stop-color="{SHADE}"/></linearGradient>'
-
 # a shot glass drawn after the game's, 68 wide and 99 tall, standing on 0,0
 SHOT = f'''<g transform="scale(.25) translate(-209 -958)"><path d="M72 590Q74 563 209 563T346 590L304 928Q296 960 209 960T114 928Z" fill="#fff1f7" stroke="{INK}" stroke-width="13" paint-order="stroke"/>
 <ellipse cx="209" cy="589" rx="126" ry="17" fill="#f1cfe3" stroke="#ee8fb0" stroke-width="4"/><path d="M150 578q40-9 90-5l-14 26q-50 2-82-6z" fill="#fff" opacity=".75"/>
@@ -186,26 +180,26 @@ def mat(x0, x1, y0, X0, X1, y1):
     """The embroidered cloth, seen from the front: narrow at the back, wide at the front."""
     def at(u, v): f = v; return x0+(X0-x0)*f+u*((x1-x0)+((X1-X0)-(x1-x0))*f), y0+(y1-y0)*v
     P = lambda pts: 'M'+'L'.join('%.1f %.1f' % at(*p) for p in pts)
-    b = f'<path d="{P([(0,0),(1,0),(1,1),(0,1)])}Z" fill="#150e1f" stroke="#07040a" stroke-width="5" stroke-linejoin="round"/>'
-    b += f'<path d="{P([(.03,.08),(.97,.08),(.97,.93),(.03,.93)])}Z" fill="none" stroke="#a99bb5" stroke-width="2.2" stroke-dasharray="74 7 16 7 40 9" opacity=".7"/><path d="{P([(.045,.14),(.955,.14),(.957,.88),(.043,.88)])}Z" fill="none" stroke="#a99bb5" stroke-width="1" stroke-dasharray="30 22" opacity=".5"/>'
+    b = f'<path d="{P([(0,0),(1,0),(1,1),(0,1)])}Z" fill="{MAT[0]}" stroke="{MAT[1]}" stroke-width="5" stroke-linejoin="round"/>'
+    b += f'<path d="{P([(.03,.08),(.97,.08),(.97,.93),(.03,.93)])}Z" fill="none" stroke="{MAT[2]}" stroke-width="2.2" stroke-dasharray="74 7 16 7 40 9" opacity=".7"/><path d="{P([(.045,.14),(.955,.14),(.957,.88),(.043,.88)])}Z" fill="none" stroke="{MAT[2]}" stroke-width="1" stroke-dasharray="30 22" opacity=".5"/>'
     for sx, sy in ((0, 0), (1, 0)):      # curls in the back corners; the names stand at the front
         c = [[(.035,.34),(.075,.30),(.085,.12),(.055,.14),(.04,.2),(.062,.24)], [(.09,.1),(.12,.24),(.15,.2),(.17,.1)], [(.035,.4),(.06,.46),(.055,.56),(.034,.6)]]
         for q in c:
             q = [at(1-u if sx else u, 1-v if sy else v) for u, v in q]; d = 'M%.1f %.1f' % q[0]
             for k in range(1, len(q)-1): d += 'Q%.1f %.1f %.1f %.1f' % (*q[k], *(q[k+1] if k == len(q)-2 else ((q[k][0]+q[k+1][0])/2, (q[k][1]+q[k+1][1])/2)))
-            b += f'<path d="{d}" fill="none" stroke="#c4b6cd" stroke-width="2.6" stroke-linecap="round" opacity=".75"/>'
+            b += f'<path d="{d}" fill="none" stroke="{MAT[3]}" stroke-width="2.6" stroke-linecap="round" opacity=".75"/>'
     return b
 
 def ending():
-    h = 802; ox = -181     # the bar picture, close enough that she leans over the table
-    b = fades() + img("bar", ox, 0, 1178, 589) + f'<rect width="{W}" height="90" fill="url(#ft)"/>'
-    b += f'<linearGradient id="tb" x2="0" y2="1"><stop stop-color="#1d1114" stop-opacity="0"/><stop offset=".45" stop-color="#1d1114"/><stop offset="1" stop-color="{SHADE}"/></linearGradient><rect y="589" width="{W}" height="135" fill="{SHADE}"/><rect y="500" width="{W}" height="224" fill="url(#tb)"/>'
+    h = 802      # the room, then her behind the table, then the table top over her waist
+    b = f'<defs><clipPath id="up"><path d="M0 0H{W}V464H0Z"/></clipPath><linearGradient id="tb" x2="0" y2="1"><stop stop-color="{PAGE}" stop-opacity="0"/><stop offset="1" stop-color="{PAGE}"/></linearGradient></defs>'
+    b += img('room'+MODE, 0, 0, W, 589) + f'<rect y="588" width="{W}" height="136" fill="{PAGE}"/><g clip-path="url(#up)">{img("femme", -47, 24, 786, 442.4)}</g><rect y="480" width="{W}" height="109" fill="url(#tb)"/>'
     b += ''.join(f'<g class="drift" style="animation-delay:-{i*.9:.1f}s">{heart(676+(i*29)%90, 130, (.9, 1.3, 1)[i%3], (ROSE, BLUSH)[i%2])}</g>' for i in range(7))
-    b += mat(130, 700, 466, 6, 840, 688) + bat(400, .6, 13, 5)
+    b += mat(130, 700, 472, 6, 840, 690) + img('hand', 580, 48, 334, 452.8) + bat(400, .6, 13, 5)
     for i, (n, name) in enumerate(STACK):
         cx = 423+(i-(len(STACK)-1)/2)*168; icon = base64.b64encode((ART/f'icons/{n}.svg').read_bytes()).decode()
         b += f'<ellipse cx="{cx:.1f}" cy="606" rx="42" ry="8" fill="#ff7fb0" opacity=".22"/><g transform="translate({cx:.1f} 608)"><g class="clink" style="animation-delay:{i*.857:.2f}s">{SHOT}</g></g>'
-        b += f'<g class="hover" style="animation-delay:-{i*.5:.1f}s"><rect x="{cx-23:.1f}" y="448" width="46" height="46" rx="9" fill="#fffbe9" stroke="{INK}" stroke-width="4"/><image x="{cx-16:.1f}" y="455" width="32" height="32" href="data:image/svg+xml;base64,{icon}"/></g>' + T(round(cx, 1), 637, name, 20, BONE, anchor='middle')
+        b += f'<g class="hover" style="animation-delay:-{i*.5:.1f}s"><rect x="{cx-23:.1f}" y="448" width="46" height="46" rx="9" fill="#fffbe9" stroke="{INK}" stroke-width="4"/><image x="{cx-16:.1f}" y="455" width="32" height="32" href="data:image/svg+xml;base64,{icon}"/></g>' + T(round(cx, 1), 637, name, 20, TEXT, anchor='middle')
     for i, s in enumerate(LAST): b += T(W/2, 772, s, 46, TEXT, 'black', 'middle').replace('class="black"', f'class="black say s{i}" style="animation-delay:-{i*4}s"')
     save('ending', h, b, ' '.join(LAST) + ' Tools: ' + ', '.join(n for _, n in STACK), '@keyframes hover{50%{transform:translateY(-5px)}}.hover{animation:hover 3s ease-in-out infinite}@keyframes say{0%{opacity:0}4%,46%{opacity:1}50%,100%{opacity:0}}.say{animation:say 8s linear infinite both}@keyframes drift{0%{transform:translate(0,10px);opacity:0}15%{opacity:1}100%{transform:translate(-6px,-115px);opacity:0}}.drift{opacity:0;animation:drift 6.3s linear infinite}@keyframes clink{0%,14%,100%{transform:rotate(0)}2%{transform:rotate(-4deg)}5%{transform:rotate(3.4deg)}8%{transform:rotate(-2deg)}11%{transform:rotate(1deg)}}.clink{animation:clink 5.143s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.s1{display:none}}')
 
