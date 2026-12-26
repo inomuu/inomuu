@@ -67,15 +67,27 @@ def liquid(cx, top, bottom, half_top, half_bottom, level, colour, uid, waves=Tru
 
 def wrap(b, h, name, title, css=''): save(name, h, b, title, css)
 
+GLITCH = [(38, 26, 20, 0), (92, 44, -16, 1), (150, 14, 34, 0), (188, 52, 12, 2), (262, 18, -30, 1), (300, 40, 18, 2), (372, 24, -14, 0), (420, 34, 24, 1)]      # y, height, shift, rhythm
+def glitch(back, front):
+    """Two short bursts every six seconds: coloured edges split off the figure and strips of the picture slip sideways. Still in between."""
+    tint = lambda i, c: f'<filter id="{i}" x="0" y="0" width="1" height="1"><feFlood flood-color="{c}"/><feComposite in2="SourceAlpha" operator="in"/></filter>'
+    b = '<defs>' + tint('gp', '#ff1f6b') + tint('gc', '#27d9f5') + ''.join(f'<clipPath id="gs{i}"><rect y="{y}" width="{W}" height="{h}"/></clipPath>' for i, (y, h, _, _) in enumerate(GLITCH)) + '</defs>'
+    b += f'<g id="pic">{back}<g class="gl g0" style="--d:-11px"><use href="#fig" filter="url(#gp)"/></g><g class="gl g0" style="--d:11px"><use href="#fig" filter="url(#gc)"/></g><g id="fig">{front}</g></g>'
+    b += ''.join(f'<g clip-path="url(#gs{i})"><g class="gl g{k}" style="--d:{d}px"><use href="#pic"/></g></g>' for i, (_, _, d, k) in enumerate(GLITCH))
+    for y, h, c, k in ((118, 4, '#27d9f5', 1), (246, 3, '#ff1f6b', 2), (344, 5, '#27d9f5', 0)): b += f'<rect class="gl g{k}" style="--d:0px" y="{y}" width="{W}" height="{h}" fill="{c}" fill-opacity=".7"/>'
+    on = lambda m: f'opacity:1;transform:translateX(calc(var(--d)*{m}))'; off = 'opacity:0;transform:none'
+    beat = lambda n, *f: f'@keyframes g{n}{{' + ''.join(f'{p}%{{{on(m) if m else off}}}' for p, m in f) + f'}}.g{n}{{animation:g{n} 6s step-end infinite}}'
+    return b, '.gl{opacity:0}' + beat(0, (0, 0), (40, 1), (42, -.6), (44, 1.4), (46.5, 0), (90, .7), (92, 0), (100, 0)) + beat(1, (0, 0), (41, -1), (43.5, 1.2), (45.5, 0), (90.5, 1), (92.5, 0), (100, 0)) + beat(2, (0, 0), (40.5, 1.3), (42.5, 0), (43.5, -.8), (47, 0), (100, 0))
+
 def title():
-    h = 476
+    h = 476; pic, gcss = glitch(img('fall'+MODE, 0, 0, W, 476), img('title', 0, 0, W, 476))
     b = f'<defs><linearGradient id="a"><stop stop-color="{PAGE}"/><stop offset=".05" stop-color="{PAGE}" stop-opacity="0"/></linearGradient><clipPath id="f"><path d="M0 0H846V476H0Z"/></clipPath></defs>'
-    b += f'<g clip-path="url(#f)">{img("fall"+MODE, 0, 0, W, 476)}{img("title", 0, 0, W, 476)}<rect width="{W}" height="{h}" fill="url(#a)"/>'
+    b += f'<g clip-path="url(#f)">{pic}<rect width="{W}" height="{h}" fill="url(#a)"/>'
     r = random.Random(4)
     for i in range(14): b += f'<circle class="drop" style="animation-delay:-{r.random()*7:.1f}s;animation-duration:{r.uniform(5, 9):.1f}s" cx="{r.randint(20, 830)}" cy="490" r="{r.choice((2, 3.4, 5))}" fill="{r.choice((ROSE, "#c23bd6", BLUSH))}"/>'
     b += '</g>' + bat(60, .8, 15, 5)
     box, css = say(); b += f'<g transform="translate(8 286) scale(.66)">{box}</g>'
-    save('title', h, b, 'Inomuu. Computer science, games, late hours. ' + ' '.join(SAY), css + '@keyframes drop{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translate(18px,-500px);opacity:0}}.drop{animation:drop 7s linear infinite}')
+    save('title', h, b, 'Inomuu. Computer science, games, late hours. ' + ' '.join(SAY), gcss + css + '@keyframes drop{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translate(18px,-500px);opacity:0}}.drop{animation:drop 7s linear infinite}')
 
 def say():
     """The bartender's speech box, drawn 846 wide; title() shrinks it onto the picture."""
